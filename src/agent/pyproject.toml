@@ -1,0 +1,15 @@
+[project]
+name = "minimal-foundry-agent"
+version = "0.1.0"
+description = "Minimal Microsoft Foundry Responses hosted agent using Azure AI Gateway."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "agent-framework-foundry-hosting==1.0.0b261106",
+    "agent-framework-openai==1.18.1",
+    "azure-ai-agentserver-responses==2.4.0",
+    "azure-identity==1.27.0",
+    "openai==3.48.0",
+]
+
+[tool.uv]
+package = false
