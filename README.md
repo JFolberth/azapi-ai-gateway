@@ -1,2 +1,121 @@
-# azapi-ai-gateway
-Azure AI Gateway, Foundry hosted agent, and observability with Terraform
+# AzAPI AI Gateway example
+
+This example connects a model-only Microsoft Foundry hosted agent to a Foundry
+model through Azure AI Gateway. Terraform uses AzAPI and separates logging,
+registry, Foundry, gateway and hosted-agent state. No tools or MCP servers are
+configured. See the [walkthrough](docs/walkthrough.md) for request flow,
+telemetry queries, limitations and source links.
+
+The hosting framework's pinned transitive dependencies include MCP libraries;
+this example does not configure or use MCP.
+
+**Status:** This is an infrastructure example, not a deployed service. A
+successful local Terraform validation does not prove Azure accepts a deployment,
+that a model is available, or that telemetry is emitted. Review the current
+service contracts, region, quota, pricing, privacy and permissions before any
+cloud changes. This repository does not provision remote state or migrate it.
+
+## Prerequisites
+
+- Terraform 1.11 or later and Azure permissions to create the selected
+  resources and scoped role assignments; required resource providers must
+  already be registered.
+- An independently created Azure Blob backend for each environment. Use
+  encryption, restricted access, Entra ID authentication and Blob leases for
+  state locking. Do not share a storage account across environments; use a
+  separate key for each root within each account. State and plans can contain
+  sensitive values even when Terraform marks them sensitive.
+- A region and model/version/SKU/capacity supported by the selected Azure
+  subscription. Azure AI Gateway availability and Foundry hosted-agent support
+  can vary by region and change over time.
+- Python 3.12 and a container builder for the agent image. Publishing an image,
+  provisioning, and invoking a model require separate approval for the actual
+  target, costs and data exposure.
+
+Each root accepts explicit `subscription_id`, `tenant_id` and optional
+non-sensitive `tags`. No environment values are checked in. Store private
+variable files and backend configuration outside version control.
+
+Each root keeps its own backend, provider, version, variable and output files:
+the repeated settings are intentional because Terraform initializes roots and
+their state independently. This matches the source repository's file layout.
+
+## Local checks
+
+The following only installs Terraform providers and modules locally; it does not
+initialize a real backend or write Azure state:
+
+```sh
+terraform fmt -recursive -check infra
+for root in logging registry foundry gateway hosted-agent; do
+  terraform -chdir="infra/$root" init -backend=false
+  terraform -chdir="infra/$root" validate
+done
+python3.12 -m py_compile src/agent/main.py
+```
+
+After an explicitly approved backend and target are selected, initialize each
+root separately with its own reviewed backend configuration and state key. Do
+not reuse the backend-free local initialization for a real deployment; run
+`terraform init` with the intended backend configuration first. Review each
+plan, including any role assignment and sensitive state, before applying.
+
+## Root handoffs and order
+
+Inputs below are variable names, not values to copy from another environment.
+Use actual Azure-returned IDs, endpoints and image digest; do not infer service
+URLs from resource names.
+
+1. **`infra/logging`** takes `location`, `resource_group_name`,
+   `workspace_name`, `monitor_workspace_name`, and optionally `retention_days`.
+   Outputs `workspace_id` and `monitor_workspace_id`. To opt into native OTLP,
+   set `gateway_telemetry = { application_insights_name = "<name>" }`.
+   `gateway_otlp` can contain null values while Azure provisions its DCR and
+   endpoints; refresh and verify those service-returned values before use.
+2. **`infra/registry`** takes its own `location`, `resource_group_name`,
+   `registry_name`, `sku`, and logging `workspace_id`. Pass `registry_id` and
+   `login_server` to Foundry. It creates a registry in legacy RBAC mode;
+   the Foundry root rejects a registry configured for ABAC.
+3. **`infra/foundry`** takes `location`, `resource_group_name`, `account_name`,
+   `project_name`, `workspace_id`, `application_insights_name`,
+   `registry = { id, login_server }`, and
+   `model = { deployment_name, name, version, capacity }`. Choose the model
+   explicitly. It creates the project, model, image-pull connection and
+   project `AcrPull` grant. The gateway identity does not yet exist: leave
+   `gateway_principal_id` unset initially. Project telemetry is separately
+   opted in with `project_telemetry_enabled`; its connection stores sensitive
+   metadata in state. Output `gateway_backend` is the gateway input.
+4. **`infra/gateway`** takes `location`, `resource_group_name`, `gateway_name`,
+   `backend` from Foundry's `gateway_backend`, `model_name`, `alias_name`, and
+   `policy_limits = { requests_per_minute, tokens_per_minute,
+   monthly_cost_usd }`. An optional `gateway_sku` must be supported by the
+   target service. If explicitly opting into telemetry, set `telemetry` to the
+   fully populated logging `gateway_otlp` output; the gateway identity receives
+   a scoped DCR publisher grant. Payload capture remains off. Output
+   `gateway_principal_id`, `alias_id`, and `alias_name`.
+5. Reapply **Foundry** with the gateway principal as `gateway_principal_id`.
+   This grants the gateway identity Foundry User and Cognitive Services OpenAI
+   User on the account. Wait for authorization propagation before testing.
+6. Build a Linux AMD64 image from `src/agent` and publish it to the selected
+   registry only after approval. Record the resulting immutable `sha256:...`
+   digest. **`infra/hosted-agent`** takes the actual Foundry
+   `project_endpoint`, `agent_name`, `acr_login_server`, `image_repository`,
+   `image_digest`, reviewed `gateway_base_url`, and
+   `gateway_alias = { id, name }`. Optionally pass the Foundry
+   `application_insights_id` to grant the runtime identity telemetry ingestion.
+   The Terraform resource creates an agent version and authorizes its runtime
+   identity on the alias; verify the returned candidate version and image, then
+   use the current [hosted-agent management guidance](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-agent)
+   to inspect and select a serving version. `candidate_version` is not proof
+   of readiness or successful promotion. For updates, set `existing_agent`
+   to verify that the platform-created runtime identity has not changed.
+
+The registry root creates the legacy-RBAC registry assumed by the Foundry root.
+Both project and runtime identities are distinct from the gateway identity.
+No live deployment, backend initialization, model invocation or promotion is
+performed by these instructions automatically.
+
+## Licensing
+
+Source-derived material retains the [MIT license](LICENSE); see
+[third-party notices](THIRD_PARTY_NOTICES.md) for referenced Microsoft samples.

@@ -1,0 +1,111 @@
+# Gateway and observability walkthrough
+
+## Resources and request path
+
+The registry holds an immutable agent image. Foundry's **project identity**
+pulls it; the platform-created **agent runtime identity** calls the gateway
+using an Entra token scoped to `https://ai.gateway.azure.com/.default`.
+The runtime is a Responses host using Microsoft Agent Framework, an OpenAI
+Responses client and the configured gateway alias. It uses no tools.
+
+The **gateway identity** authenticates to the Foundry account and its model
+deployment. The alias points to a single registered backend model in this
+example. Gateway policies set per-identity request and token limits and an
+estimated monthly cost limit. These limits are not a guarantee of billed
+spend, availability or savings. This configuration does not enable automatic
+model selection, failover or retries. Supported models, APIs, regions, quota
+and policies must be checked for the target at deployment time. Use the actual
+gateway model base URL from the service, not a constructed hostname.
+
+A gateway can centralize aliasing, access control, policies and telemetry
+across clients. It also adds a service and operational dependency. Configured
+policies, telemetry retention, authentication and networking need independent
+review. This example uses public network access and is not a private-network
+reference architecture. It does not assert latency, routing improvements,
+cross-resource correlation or cost reductions without measurements.
+
+## Terraform calls and telemetry
+
+Terraform's AzAPI resources perform Azure management-plane operations; the
+hosted-agent definition is a Foundry data-plane operation. Neither is the model
+call itself. Later, an agent invocation makes a model request to the gateway;
+the gateway forwards it to the configured Foundry deployment. Its own
+Application Insights exporter, if enabled, sends OpenTelemetry signals to
+service-returned endpoints; ingestion authorization is scoped to the DCR.
+The Foundry project connection and the runtime telemetry grant are separate
+opt-ins. A connection or role assignment alone does not establish that any
+particular event was emitted.
+
+The logging root creates a Log Analytics workspace and a distinct Azure Monitor
+workspace. The native OTLP component and its DCR/endpoints are optional; the
+service provisions some metadata asynchronously. The Foundry Application
+Insights resource is workspace-based. Gateway payload capture and host
+message-content capture default to off; the agent requests `store=false` for
+model calls. The Responses host has its own storage behavior, which depends on
+invocation and hosting configuration and is not disabled by that setting.
+Metadata, exceptions, IP addresses, dependencies and diagnostic logs
+can still be sensitive. Review sampling, retention, access, network egress,
+regional residency and actual service behavior; disabling capture is not a
+guarantee that all sensitive data is excluded.
+
+In workspace-based Application Insights, `AppRequests` generally describes
+incoming operations, `AppDependencies` outgoing calls, `AppTraces` application
+messages, and `AppExceptions` exceptions. Their presence and contents depend
+on the producer and instrumentation. `OperationId` can group related
+telemetry; `Id` and `ParentId` can express parent/child relationships only
+where populated and propagated. Do not assume a gateway and Foundry record
+share identifiers or join them solely by timestamps.
+
+Start in the intended Log Analytics workspace with a short interval and inspect
+the data actually present:
+
+```kusto
+union isfuzzy=true withsource=TableName AppRequests, AppDependencies, AppTraces, AppExceptions
+| where TimeGenerated > ago(1h)
+| summarize Rows=count(), First=min(TimeGenerated), Last=max(TimeGenerated) by TableName
+| order by Rows desc
+```
+
+Then inspect a bounded sample without assuming every table has the same fields:
+
+```kusto
+union isfuzzy=true withsource=TableName AppRequests, AppDependencies, AppTraces, AppExceptions
+| where TimeGenerated > ago(1h)
+| project TimeGenerated, TableName,
+          OperationId = column_ifexists("OperationId", ""),
+          Id = column_ifexists("Id", ""),
+          ParentId = column_ifexists("ParentId", ""),
+          Name = column_ifexists("Name", ""),
+          Message = column_ifexists("Message", "")
+| order by TimeGenerated desc
+| take 50
+```
+
+Only after discovering a nonempty operation ID, filter the same bounded union
+to that ID and inspect its resource identities and parents. Avoid printing
+prompts, credentials or sensitive telemetry into shared tickets or logs.
+Tables might not exist or remain empty until their associated service emits
+and ingests data.
+
+## Contracts and boundaries
+
+- [Gateway parent REST contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-resources/create-or-update?view=rest-aigateway-2026-11-01),
+  [model provider](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-provider-resources/create-or-update?view=rest-aigateway-2026-11-01),
+  [model](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-resources/create-or-update?view=rest-aigateway-2026-11-01),
+  [alias](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-alias-resources/create-or-update?view=rest-aigateway-2026-11-01),
+  [telemetry exporter](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-telemetry-exporter-resources/create-or-update?view=rest-aigateway-2026-11-01),
+  and [gateway documentation](https://ai.gateway.azure.com/docs).
+- [Gateway quickstart and identities](https://learn.microsoft.com/azure/ai-gateway/quickstart-create-ai-gateway),
+  [gateway monitoring](https://learn.microsoft.com/azure/architecture/ai-ml/guide/generative-ai-gateway-monitoring).
+- [Hosted-agent Terraform deployment](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent-terraform),
+  [hosted-agent permissions](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-permissions),
+  and [management](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-agent).
+- [Azure Blob state locking](https://developer.hashicorp.com/terraform/language/backend/azurerm)
+  and [Application Insights workspace tables](https://learn.microsoft.com/azure/azure-monitor/app/data-model-complete).
+
+The sole local AzAPI schema-validation exception is the optional Foundry
+project-to-Application Insights connection: AzAPI 2.14.0's embedded connection
+schema rejects `ProjectManagedIdentity`, which the referenced Microsoft sample
+and service type specification use. This exception was specifically approved;
+Azure still validates the request. No other resource disables schema
+validation. All versions and contracts need rechecking before deployment.
