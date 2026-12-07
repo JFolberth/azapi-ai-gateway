@@ -1,24 +1,3 @@
-variable "location" {
-  type = string
-}
-
-variable "resource_group_name" {
-  type = string
-}
-
-variable "registry_name" {
-  type = string
-}
-
-variable "sku" {
-  type    = string
-  default = "Basic"
-}
-
-variable "workspace_id" {
-  type = string
-}
-
 module "resource_group" {
   source          = "../modules/resource-group"
   subscription_id = var.subscription_id
@@ -41,12 +20,4 @@ module "diagnostics" {
   workspace_id               = var.workspace_id
   log_categories             = ["ContainerRegistryLoginEvents", "ContainerRegistryRepositoryEvents"]
   disabled_metric_categories = ["AllMetrics"]
-}
-
-output "registry_id" {
-  value = module.registry.id
-}
-
-output "login_server" {
-  value = module.registry.login_server
 }

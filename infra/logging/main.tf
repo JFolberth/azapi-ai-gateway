@@ -1,32 +1,3 @@
-variable "location" {
-  type = string
-}
-
-variable "resource_group_name" {
-  type = string
-}
-
-variable "workspace_name" {
-  type = string
-}
-
-variable "monitor_workspace_name" {
-  type = string
-}
-
-variable "retention_days" {
-  type    = number
-  default = 30
-}
-
-variable "gateway_telemetry" {
-  description = "Explicit opt-in to a gateway Application Insights component with native OTLP."
-  type = object({
-    application_insights_name = string
-  })
-  default = null
-}
-
 module "resource_group" {
   source          = "../modules/resource-group"
   subscription_id = var.subscription_id
@@ -61,18 +32,4 @@ module "gateway_application_insights" {
   native_otlp = {
     monitor_workspace_id = module.monitor_workspace.id
   }
-}
-
-output "workspace_id" {
-  value = module.workspace.id
-}
-
-output "monitor_workspace_id" {
-  value = module.monitor_workspace.id
-}
-
-output "gateway_otlp" {
-  description = "Service-returned DCR and endpoints; may remain null until Azure finishes provisioning."
-  value       = var.gateway_telemetry == null ? null : module.gateway_application_insights[0].otlp
-  sensitive   = true
 }

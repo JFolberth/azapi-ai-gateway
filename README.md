@@ -36,6 +36,10 @@ Each root accepts explicit `subscription_id`, `tenant_id` and optional
 non-sensitive `tags`. No environment values are checked in. Store private
 variable files and backend configuration outside version control.
 
+Each root keeps its own backend, provider, version, variable and output files:
+the repeated settings are intentional because Terraform initializes roots and
+their state independently. This matches the source repository's file layout.
+
 ## Local checks
 
 The following only installs Terraform providers and modules locally; it does not
