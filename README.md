@@ -157,6 +157,13 @@ URLs from resource names.
    property is omitted from the request. Read the alias's service-returned
    `properties.gatewayEndpoints` to obtain the complete model base URL;
    the hostname output is sensitive and is not the full model route.
+
+   **Endpoint omission caveat:** an in-place update omitting both `endpoints`
+   and `supportedEndpoints` was rejected by the deployed service with HTTP 400
+   `ValidationError`: `supportedEndpoints is required.` The model was unchanged.
+   The sample therefore retains the explicit mapping above; omitting only the
+   capability property succeeded. Neither update test establishes fresh-create
+   behavior without these fields.
 5. Reapply **Foundry** with the gateway principal as `gateway_principal_id`.
    This grants the gateway identity Foundry User and Cognitive Services OpenAI
    User on the account. Wait for authorization propagation before testing.
