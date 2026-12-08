@@ -5,8 +5,7 @@ resource "azapi_resource" "this" {
   # https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-resources/create-or-update?view=rest-aigateway-2026-11-01
   body = {
     properties = {
-      displayName        = var.name
-      supportedEndpoints = sort(tolist(var.supported_endpoints))
+      displayName = var.name
       endpoints = [for endpoint in sort(tolist(var.supported_endpoints)) : {
         api  = trimprefix(endpoint, "/openai/")
         path = endpoint
