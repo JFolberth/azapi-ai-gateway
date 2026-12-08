@@ -60,7 +60,7 @@ Start in the intended Log Analytics workspace with a short interval and inspect
 the data actually present:
 
 ```kusto
-union isfuzzy=true withsource=TableName AppRequests, AppDependencies, AppTraces, AppExceptions
+union isfuzzy=true withsource=TableName AppRequests, AppDependencies, AppTraces, AppExceptions, OTelSpans, OTelLogs
 | where TimeGenerated > ago(1h)
 | summarize Rows=count(), First=min(TimeGenerated), Last=max(TimeGenerated) by TableName
 | order by Rows desc
@@ -75,8 +75,7 @@ union isfuzzy=true withsource=TableName AppRequests, AppDependencies, AppTraces,
           OperationId = column_ifexists("OperationId", ""),
           Id = column_ifexists("Id", ""),
           ParentId = column_ifexists("ParentId", ""),
-          Name = column_ifexists("Name", ""),
-          Message = column_ifexists("Message", "")
+          Name = column_ifexists("Name", "")
 | order by TimeGenerated desc
 | take 50
 ```
@@ -86,6 +85,27 @@ to that ID and inspect its resource identities and parents. Avoid printing
 prompts, credentials or sensitive telemetry into shared tickets or logs.
 Tables might not exist or remain empty until their associated service emits
 and ingests data.
+
+Native gateway spans use `OTelSpans`, not necessarily `AppRequests` or
+`AppDependencies`. After discovering a fresh host `OperationId`, check for
+that exact ID in the gateway's `TraceId` within the same invocation window:
+
+```kusto
+OTelSpans
+| where TimeGenerated > ago(1h)
+| where TraceId == "<observed-host-operation-id>"
+| project TimeGenerated, Name, TraceId, SpanId, ParentSpanId,
+          HttpStatus=tostring(Attributes["http.response.status_code"]),
+          Model=tostring(Attributes["gen_ai.request.model"]),
+          ResponseId=tostring(Attributes["gen_ai.response.id"])
+| order by TimeGenerated asc
+```
+
+Compare the gateway server span's `ParentSpanId` with the host's HTTP dependency
+`Id`, and the gateway model response ID with the host's
+`Properties["gen_ai.response.id"]`. Matching populated identifiers establish
+correlation; counts or close timestamps alone do not. Inspect named metadata
+fields rather than dumping `Attributes`, `Properties` or message bodies.
 
 ## Contracts and boundaries
 
@@ -103,9 +123,19 @@ and ingests data.
 - [Azure Blob state locking](https://developer.hashicorp.com/terraform/language/backend/azurerm)
   and [Application Insights workspace tables](https://learn.microsoft.com/azure/azure-monitor/app/data-model-complete).
 
-The sole local AzAPI schema-validation exception is the optional Foundry
-project-to-Application Insights connection: AzAPI 2.14.0's embedded connection
-schema rejects `ProjectManagedIdentity`, which the referenced Microsoft sample
-and service type specification use. This exception was specifically approved;
-Azure still validates the request. No other resource disables schema
-validation. All versions and contracts need rechecking before deployment.
+Two local AzAPI schema-validation exceptions have been explicitly approved.
+The optional Foundry project-to-Application Insights connection uses
+`ProjectManagedIdentity`, which AzAPI 2.14.0's embedded connection schema rejects
+but the referenced Microsoft sample and service type specification use.
+Native-OTLP Application Insights components use the deployed `2020-02-02`
+contract, not `2025-01-23-preview`, which the target subscription rejected.
+AzAPI 2.14.0 omits the two native-OTLP opt-in fields
+`AzureMonitorWorkspaceIngestionMode` and `AzureMonitorWorkspaceResourceId`;
+validation is disabled only for components with that explicit opt-in.
+The [current Microsoft SDK](https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/applicationinsights/arm-appinsights/src/models/components/models.ts)
+defines these fields, and existing components returned their enabled mode,
+workspace, DCR and OTLP endpoints through the stable API during local discovery.
+That observation does not establish that a new deployment or exporter works;
+verify its returned metadata and telemetry after applying. Ordinary components
+and all other resources retain schema validation. Azure still validates both
+exceptional requests. All versions and contracts need rechecking before deployment.

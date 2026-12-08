@@ -8,6 +8,7 @@ module "agent" {
   gateway_base_url           = var.gateway_base_url
   gateway_model_alias        = var.gateway_alias.name
   existing_agent             = var.existing_agent
+  rai_policy_id              = var.rai_policy_id
 }
 
 module "gateway_access" {

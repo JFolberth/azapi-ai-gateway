@@ -37,10 +37,10 @@ variable "provider_id" {
 variable "supported_endpoints" {
   type        = set(string)
   description = "Verified native model endpoint paths; no translation policies are added."
-  default     = ["responses"]
+  default     = ["/openai/v1/responses"]
   nullable    = false
   validation {
-    condition     = length(var.supported_endpoints) > 0 && length(setsubtract(var.supported_endpoints, toset(["responses", "chatCompletions"]))) == 0
-    error_message = "Choose responses and/or chatCompletions."
+    condition     = length(var.supported_endpoints) > 0 && length(setsubtract(var.supported_endpoints, toset(["/openai/v1/responses", "/openai/v1/chat/completions"]))) == 0
+    error_message = "Choose /openai/v1/responses and/or /openai/v1/chat/completions."
   }
 }

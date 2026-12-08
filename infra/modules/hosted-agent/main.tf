@@ -39,9 +39,9 @@ resource "azapi_data_plane_resource" "this" {
         OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT = "false"
         PYTHONNOUSERSITE                                   = "1"
       }
-      # An empty object enables the platform default; omitting rai_config disables it.
+      # The target service rejects an empty RAI configuration; use a verified policy.
       # https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
-      rai_config = var.rai_policy_id == null ? {} : { rai_policy_name = var.rai_policy_id }
+      rai_config = { rai_policy_name = var.rai_policy_id }
       # REST field and seconds contract: azure-ai-projects SessionConfiguration.
       # https://github.com/Azure/azure-sdk-for-python/blob/main/sdk/ai/azure-ai-projects/azure/ai/projects/models/_models.py
       session_configuration = {

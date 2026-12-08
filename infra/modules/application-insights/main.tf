@@ -1,10 +1,13 @@
 resource "azapi_resource" "this" {
-  # Keep the same state address when choosing a contract.
-  # Stable contract: https://learn.microsoft.com/azure/templates/microsoft.insights/2020-02-02/components
-  type      = var.native_otlp == null ? "Microsoft.Insights/components@2020-02-02" : "Microsoft.Insights/components@2025-01-23-preview"
-  name      = var.name
-  parent_id = var.resource_group_id
-  location  = var.location
+  # Native OTLP metadata is also returned by this deployed service contract.
+  # https://learn.microsoft.com/azure/templates/microsoft.insights/2020-02-02/components
+  type = "Microsoft.Insights/components@2020-02-02"
+  # Approved native-OTLP exception: AzAPI 2.14.0 omits the two opt-in fields.
+  # Azure still validates the stable API request.
+  schema_validation_enabled = var.native_otlp == null
+  name                      = var.name
+  parent_id                 = var.resource_group_id
+  location                  = var.location
   body = {
     kind = var.application_type
     properties = merge({

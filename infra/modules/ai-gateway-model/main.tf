@@ -7,6 +7,10 @@ resource "azapi_resource" "this" {
     properties = {
       displayName        = var.name
       supportedEndpoints = sort(tolist(var.supported_endpoints))
+      endpoints = [for endpoint in sort(tolist(var.supported_endpoints)) : {
+        api  = trimprefix(endpoint, "/openai/")
+        path = endpoint
+      }]
       deployment = {
         resourceId   = var.deployment_id
         modelName    = reverse(split("/", var.deployment_id))[0]

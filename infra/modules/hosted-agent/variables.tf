@@ -57,8 +57,8 @@ variable "gateway_base_url" {
   description = "Reviewed full HTTPS gateway model API base URL including the environment-specific route; never derived from region."
   nullable    = false
   validation {
-    condition     = can(regex("^https://[a-zA-Z0-9.-]+(/[^[:space:]?#@]*)?/$", var.gateway_base_url))
-    error_message = "Supply the reviewed HTTPS model API base URL ending in /, without credentials, whitespace, query or fragment."
+    condition     = can(regex("^https://[a-zA-Z0-9.-]+(/[^[:space:]?#@]*)?/models/openai/v1/?$", var.gateway_base_url))
+    error_message = "Supply the reviewed HTTPS model API base URL ending in /models/openai/v1 with an optional trailing slash, without credentials, whitespace, query or fragment."
   }
 }
 
@@ -102,11 +102,10 @@ variable "project_endpoint" {
 }
 variable "rai_policy_id" {
   type        = string
-  description = "Full ARM ID of a reviewed account policy, or null to enable the platform default guardrail. Verify live filtering separately."
-  default     = null
-  nullable    = true
+  description = "Full ARM ID of an existing reviewed account policy. Verify policy existence and live filtering separately."
+  nullable    = false
   validation {
-    condition     = var.rai_policy_id == null ? true : can(regex("(?i)^/subscriptions/[0-9a-f-]{36}/resourceGroups/[^/]+/providers/Microsoft\\.CognitiveServices/accounts/[^/]+/raiPolicies/[^/]+$", var.rai_policy_id))
-    error_message = "Use null for the platform default, or supply a full account-scoped RAI policy ARM ID."
+    condition     = can(regex("(?i)^/subscriptions/[0-9a-f-]{36}/resourceGroups/[^/]+/providers/Microsoft\\.CognitiveServices/accounts/[^/]+/raiPolicies/[^/]+$", var.rai_policy_id))
+    error_message = "Supply the full ARM ID of an existing account-scoped RAI policy."
   }
 }
