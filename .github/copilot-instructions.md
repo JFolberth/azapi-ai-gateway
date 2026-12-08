@@ -30,8 +30,12 @@
   or `.terraform/`; commit root provider lockfiles.
 - Keep provider schema validation enabled. A single exception was approved for
   the Foundry project-to-Application Insights connection using
-  `ProjectManagedIdentity`; it does not authorize exceptions for other
-  contracts. For any new exception, verify the contract and provider limitation
+  `ProjectManagedIdentity`. A second, explicitly approved exception covers only
+  native-OTLP Application Insights components using `2020-02-02`: AzAPI 2.14.0
+  omits `AzureMonitorWorkspaceIngestionMode` and
+  `AzureMonitorWorkspaceResourceId`. Ordinary components retain validation.
+  Neither exception authorizes exceptions for other contracts.
+  For any new exception, verify the contract and provider limitation
   and obtain explicit approval before disabling local validation.
 - Prefer verified managed-identity authentication and least-privilege RBAC;
   distinguish the project image-pull, hosted runtime, gateway and deployment

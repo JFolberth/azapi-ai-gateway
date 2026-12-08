@@ -6,6 +6,15 @@ variable "application_insights_name" {
   type = string
 }
 
+variable "deployment_principal" {
+  description = "Explicitly approved deployer object identity for project-scoped Foundry data-plane access; Azure Owner alone is insufficient."
+  type = object({
+    id   = string
+    type = string
+  })
+  default = null
+}
+
 variable "gateway_principal_id" {
   description = "Set after creating the gateway, then reapply this root."
   type        = string

@@ -40,6 +40,12 @@ variable "project_endpoint" {
   type = string
 }
 
+variable "rai_policy_id" {
+  description = "Full ARM ID of an existing, reviewed account guardrail; verify it exists before publishing the agent."
+  type        = string
+  nullable    = false
+}
+
 variable "subscription_id" {
   type        = string
   description = "Workload subscription ID, independent of the state backend."

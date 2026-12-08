@@ -19,6 +19,16 @@ module "project" {
   name       = var.project_name
 }
 
+module "deployment_access" {
+  count          = var.deployment_principal == null ? 0 : 1
+  source         = "../modules/role-assignment"
+  principal_id   = var.deployment_principal.id
+  principal_type = var.deployment_principal.type
+  # Foundry User: agent development and invocation, limited to this project.
+  role_definition_id = "/subscriptions/${var.subscription_id}/providers/Microsoft.Authorization/roleDefinitions/53ca6127-db72-4b80-b1b0-d745d6d5456d"
+  scope_id           = module.project.id
+}
+
 module "model" {
   source        = "../modules/model-deployment"
   account_id    = module.account.id
@@ -26,6 +36,8 @@ module "model" {
   model_name    = var.model.name
   model_version = var.model.version
   capacity      = var.model.capacity
+  # Foundry rejects concurrent project/model writes on the same account.
+  depends_on = [module.project]
 }
 
 module "registry_connection" {

@@ -85,6 +85,12 @@ URLs from resource names.
    `gateway_principal_id` unset initially. Project telemetry is separately
    opted in with `project_telemetry_enabled`; its connection stores sensitive
    metadata in state. Output `gateway_backend` is the gateway input.
+   If the approved deployment identity lacks Foundry data-plane access, supply
+   `deployment_principal = { id = "<object-id>", type = "User" }` (or
+   `"ServicePrincipal"`). This optional assignment grants Foundry User only on
+   the project; Azure Owner alone cannot create or invoke agents. Wait for
+   authorization propagation. Project creation precedes model deployment to
+   avoid concurrent-write conflicts on the parent account.
 4. **`infra/gateway`** takes `location`, `resource_group_name`, `gateway_name`,
    `backend` from Foundry's `gateway_backend`, `model_name`, `alias_name`, and
    `policy_limits = { requests_per_minute, tokens_per_minute,
@@ -92,7 +98,11 @@ URLs from resource names.
    target service. If explicitly opting into telemetry, set `telemetry` to the
    fully populated logging `gateway_otlp` output; the gateway identity receives
    a scoped DCR publisher grant. Payload capture remains off. Output
-   `gateway_principal_id`, `alias_id`, and `alias_name`.
+   `gateway_principal_id`, `alias_id`, and `alias_name`. The gateway model uses
+   relative backend paths such as `/openai/v1/responses`, with an explicit
+   `v1/responses` API mapping. Read the alias's service-returned
+   `properties.gatewayEndpoints` to obtain the complete model base URL;
+   the hostname output is sensitive and is not the full model route.
 5. Reapply **Foundry** with the gateway principal as `gateway_principal_id`.
    This grants the gateway identity Foundry User and Cognitive Services OpenAI
    User on the account. Wait for authorization propagation before testing.
@@ -100,8 +110,9 @@ URLs from resource names.
    registry only after approval. Record the resulting immutable `sha256:...`
    digest. **`infra/hosted-agent`** takes the actual Foundry
    `project_endpoint`, `agent_name`, `acr_login_server`, `image_repository`,
-   `image_digest`, reviewed `gateway_base_url`, and
-   `gateway_alias = { id, name }`. Optionally pass the Foundry
+   `image_digest`, reviewed `gateway_base_url`, `rai_policy_id`, and
+   `gateway_alias = { id, name }`. The service-returned base URL ends in
+   `/models/openai/v1`; a trailing slash is optional. Optionally pass the Foundry
    `application_insights_id` to grant the runtime identity telemetry ingestion.
    The Terraform resource creates an agent version and authorizes its runtime
    identity on the alias; verify the returned candidate version and image, then
@@ -109,11 +120,23 @@ URLs from resource names.
    to inspect and select a serving version. `candidate_version` is not proof
    of readiness or successful promotion. For updates, set `existing_agent`
    to verify that the platform-created runtime identity has not changed.
+   Verify that the full account-scoped `rai_policy_id` actually exists before
+   publication; for example, list the account's policies and select its
+   `Microsoft.DefaultV2` policy if approved. The target service rejected an
+   empty `rai_config`, so the policy ID is required rather than relying on an
+   implicit default. A returned policy reference is not proof of live filtering.
 
 The registry root creates the legacy-RBAC registry assumed by the Foundry root.
 Both project and runtime identities are distinct from the gateway identity.
 No live deployment, backend initialization, model invocation or promotion is
 performed by these instructions automatically.
+
+For an approved organizational Python mirror, the Dockerfile accepts a
+credential-free `PIP_INDEX_URL` build argument. Discover its value from trusted
+pip configuration instead of guessing it. Keep TLS verification and
+`--require-hashes` enabled; never put credentials in build arguments, source,
+image layers or logs. Host pip configuration is not automatically inherited
+by Docker builds.
 
 ## Licensing
 

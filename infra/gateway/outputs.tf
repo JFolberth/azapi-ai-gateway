@@ -9,6 +9,7 @@ output "alias_name" {
 output "gateway_hostname" {
   description = "Service-returned hostname; obtain the complete model route from Azure."
   value       = module.gateway.hostname
+  sensitive   = true
 }
 
 output "gateway_principal_id" {
