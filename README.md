@@ -100,7 +100,9 @@ URLs from resource names.
    a scoped DCR publisher grant. Payload capture remains off. Output
    `gateway_principal_id`, `alias_id`, and `alias_name`. The gateway model uses
    relative backend paths such as `/openai/v1/responses`, with an explicit
-   `v1/responses` API mapping. Read the alias's service-returned
+   `v1/responses` API mapping. The `supported_endpoints` module input builds
+   these `endpoints` mappings; the separate `supportedEndpoints` capability
+   property is omitted from the request. Read the alias's service-returned
    `properties.gatewayEndpoints` to obtain the complete model base URL;
    the hostname output is sensitive and is not the full model route.
 5. Reapply **Foundry** with the gateway principal as `gateway_principal_id`.
