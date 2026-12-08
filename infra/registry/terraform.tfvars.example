@@ -1,0 +1,18 @@
+# Copy to an ignored dev.tfvars and replace every <...> placeholder.
+# This example is not auto-loaded. Backend configuration is separate.
+subscription_id = "<REPLACE_SUBSCRIPTION_ID>"
+tenant_id       = "<REPLACE_TENANT_ID>"
+location        = "swedencentral"
+tags = {
+  environment = "dev"
+  project     = "ai-gateway-example"
+}
+
+resource_group_name = "rg-ai-gateway-registry-dev"
+# Choose an available, globally unique ACR name using lowercase letters/digits.
+registry_name = "<REPLACE_GLOBALLY_UNIQUE_ACR_NAME>"
+sku           = "Basic"
+
+# Paste logging.workspace_id for registry diagnostics.
+workspace_id = "<PASTE_LOGGING_WORKSPACE_ARM_ID>"
+# Hand registry_id and login_server outputs to foundry.registry.

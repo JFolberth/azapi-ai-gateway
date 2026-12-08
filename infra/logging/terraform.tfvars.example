@@ -1,0 +1,23 @@
+# Copy to an ignored dev.tfvars and replace every <...> placeholder.
+# This example is not auto-loaded. Backend configuration is separate.
+subscription_id = "<REPLACE_SUBSCRIPTION_ID>"
+tenant_id       = "<REPLACE_TENANT_ID>"
+location        = "swedencentral"
+tags = {
+  environment = "dev"
+  project     = "ai-gateway-example"
+}
+
+resource_group_name    = "rg-ai-gateway-logging-dev"
+workspace_name         = "<REPLACE_LOG_ANALYTICS_WORKSPACE_NAME>"
+monitor_workspace_name = "<REPLACE_AZURE_MONITOR_WORKSPACE_NAME>"
+retention_days         = 30
+
+# Opt-in: null skips the native-OTLP Application Insights component.
+# Creating the component and ingesting telemetry can incur charges.
+gateway_telemetry = null
+# To opt in after approval, replace null with:
+# {
+#   application_insights_name = "<REPLACE_GATEWAY_APPLICATION_INSIGHTS_NAME>"
+# }
+# Pass the fully populated gateway_otlp output to gateway.telemetry.

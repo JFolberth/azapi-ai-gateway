@@ -1,0 +1,40 @@
+# Copy to an ignored dev.tfvars and replace every <...> placeholder.
+# This example is not auto-loaded. Backend configuration is separate.
+subscription_id = "<REPLACE_SUBSCRIPTION_ID>"
+tenant_id       = "<REPLACE_TENANT_ID>"
+tags = {
+  environment = "dev"
+  project     = "ai-gateway-example"
+}
+
+agent_name = "gateway-agent-dev"
+# Read the actual project endpoint from Azure; project_id is an ARM ID, not URL.
+project_endpoint = "<PASTE_AZURE_RETURNED_FOUNDRY_PROJECT_ENDPOINT>"
+
+# Paste registry.login_server and the separately approved published image digest.
+acr_login_server = "<PASTE_REGISTRY_LOGIN_HOSTNAME_WITHOUT_SCHEME>"
+image_repository = "azapi-agent"
+image_digest     = "sha256:<PASTE_64_LOWERCASE_HEX_DIGEST_FROM_PUBLISHED_IMAGE>"
+
+# Paste gateway.alias_id / gateway.alias_name. Copy the full Responses model
+# baseUrl from the alias's properties.gatewayEndpoints (api == "v1/responses").
+# Do not construct it from gateway_hostname, and do not paste a full /responses
+# invocation URL. The base URL ends in /models/openai/v1, optional trailing slash.
+gateway_alias = {
+  id   = "<PASTE_GATEWAY_ALIAS_ARM_ID>"
+  name = "<PASTE_GATEWAY_ALIAS_NAME>"
+}
+gateway_base_url = "<PASTE_SERVICE_RETURNED_GATEWAY_MODEL_BASE_URL>"
+
+# Paste the full ARM ID of an existing reviewed account RAI policy. Verify the
+# chosen policy (for example Microsoft.DefaultV2) actually exists first.
+rai_policy_id = "<PASTE_VERIFIED_ACCOUNT_RAI_POLICY_ARM_ID>"
+
+# Opt-in: paste foundry.application_insights_id to grant runtime ingestion.
+# This is separate from the Foundry project telemetry connection opt-in.
+application_insights_id = null
+# To opt in: application_insights_id = "<PASTE_FOUNDRY_APPLICATION_INSIGHTS_ARM_ID>"
+
+# False for initial creation; true for updates to check the runtime identity.
+# Terraform creates a candidate version, not a verified serving promotion.
+existing_agent = false

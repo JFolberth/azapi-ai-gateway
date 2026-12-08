@@ -1,0 +1,47 @@
+# Copy to an ignored dev.tfvars and replace every <...> placeholder.
+# This example is not auto-loaded. Backend configuration is separate.
+subscription_id = "<REPLACE_SUBSCRIPTION_ID>"
+tenant_id       = "<REPLACE_TENANT_ID>"
+location        = "swedencentral"
+tags = {
+  environment = "dev"
+  project     = "ai-gateway-example"
+}
+
+resource_group_name = "rg-ai-gateway-gateway-dev"
+gateway_name        = "<REPLACE_GLOBALLY_UNIQUE_GATEWAY_NAME>"
+model_name          = "gpt-5-mini"
+alias_name          = "agent-model"
+# Leave null unless an explicit SKU is reviewed against the current service.
+gateway_sku = null
+
+# Replace this entire object with foundry.gateway_backend.
+# The endpoint must be returned by Azure, not inferred from account/region.
+backend = {
+  account_id    = "<PASTE_FOUNDRY_ACCOUNT_ARM_ID>"
+  endpoint      = "<PASTE_FOUNDRY_BACKEND_ENDPOINT>"
+  deployment_id = "<PASTE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
+  model_version = "2025-08-07"
+}
+
+# Estimated policy limits, not a hard billing cap or tested enforcement promise.
+policy_limits = {
+  requests_per_minute = 10
+  tokens_per_minute   = 10000
+  monthly_cost_usd    = 10
+}
+
+# Opt-in: null skips the gateway exporter and its DCR ingestion grant.
+# To enable, replace null with the complete logging.gateway_otlp output only
+# after its service-returned DCR/endpoints are populated and reviewed.
+telemetry = null
+# {
+#   data_collection_rule_id = "<PASTE_GATEWAY_OTLP_DCR_ARM_ID>"
+#   endpoints = {
+#     logs    = "<PASTE_GATEWAY_OTLP_LOGS_ENDPOINT>"
+#     metrics = "<PASTE_GATEWAY_OTLP_METRICS_ENDPOINT>"
+#     traces  = "<PASTE_GATEWAY_OTLP_TRACES_ENDPOINT>"
+#   }
+# }
+# Payload capture stays off. Return gateway_principal_id to Foundry, then pass
+# alias_id/alias_name and the reviewed alias base URL to the hosted-agent root.

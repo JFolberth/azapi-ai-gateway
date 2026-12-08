@@ -1,0 +1,54 @@
+# Copy to an ignored dev.tfvars and replace every <...> placeholder.
+# This example is not auto-loaded. Backend configuration is separate.
+subscription_id = "<REPLACE_SUBSCRIPTION_ID>"
+tenant_id       = "<REPLACE_TENANT_ID>"
+location        = "swedencentral"
+tags = {
+  environment = "dev"
+  project     = "ai-gateway-example"
+}
+
+resource_group_name = "rg-ai-gateway-foundry-dev"
+account_name        = "<REPLACE_GLOBALLY_UNIQUE_FOUNDRY_ACCOUNT_NAME>"
+project_name        = "gateway-dev"
+
+# Paste logging.workspace_id. The Foundry Application Insights component is
+# created independently of the project-connection opt-in below.
+workspace_id              = "<PASTE_LOGGING_WORKSPACE_ARM_ID>"
+application_insights_name = "<REPLACE_FOUNDRY_APPLICATION_INSIGHTS_NAME>"
+
+# Paste registry.registry_id and registry.login_server; do not construct them.
+registry = {
+  id           = "<PASTE_REGISTRY_ARM_ID>"
+  login_server = "<PASTE_REGISTRY_LOGIN_HOSTNAME_WITHOUT_SCHEME>"
+}
+
+# Illustrative GlobalStandard deployment; verify region, quota and cost first.
+# GlobalStandard processing is not guaranteed to stay in the selected region.
+model = {
+  deployment_name = "gpt-5-mini"
+  name            = "gpt-5-mini"
+  version         = "2025-08-07"
+  capacity        = 10
+}
+
+# Leave null on the first Foundry apply. After gateway creation, paste its
+# gateway_principal_id output here, review the RBAC plan and reapply Foundry.
+gateway_principal_id = null
+# On the second pass: gateway_principal_id = "<PASTE_GATEWAY_PRINCIPAL_OBJECT_ID>"
+
+# Opt-in: grants project-scoped Foundry User access to this approved identity.
+# Azure Owner alone does not grant the required agent data-plane access.
+deployment_principal = null
+# To opt in after approval, replace null with:
+# {
+#   id   = "<REPLACE_APPROVED_DEPLOYER_OBJECT_ID>"
+#   type = "User" # Or ServicePrincipal for an approved automation identity.
+# }
+
+# Separate opt-in: creates the project telemetry connection and ingestion grant.
+# Connection metadata is sensitive state; telemetry may incur charges.
+project_telemetry_enabled  = false
+telemetry_metadata_version = 1
+# Pass gateway_backend to gateway.backend and application_insights_id to
+# hosted-agent.application_insights_id only if opting into runtime telemetry.

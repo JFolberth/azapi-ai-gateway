@@ -33,12 +33,64 @@ cloud changes. This repository does not provision remote state or migrate it.
   target, costs and data exposure.
 
 Each root accepts explicit `subscription_id`, `tenant_id` and optional
-non-sensitive `tags`. No environment values are checked in. Store private
-variable files and backend configuration outside version control.
+non-sensitive `tags`. Only sanitized examples are checked in, not private
+environment values. Store private variable files and backend configuration
+outside version control.
 
 Each root keeps its own backend, provider, version, variable and output files:
 the repeated settings are intentional because Terraform initializes roots and
 their state independently. This matches the source repository's file layout.
+
+## Sample variable files
+
+Each root has a non-auto-loaded `terraform.tfvars.example` containing all its
+required inputs and relevant optional settings:
+
+| Root | Template | Values handed off from earlier roots |
+|---|---|---|
+| Logging | [logging example](infra/logging/terraform.tfvars.example) | None |
+| Registry | [registry example](infra/registry/terraform.tfvars.example) | Logging `workspace_id` |
+| Foundry | [Foundry example](infra/foundry/terraform.tfvars.example) | Logging `workspace_id`; registry `registry_id` / `login_server`; gateway principal on the second pass |
+| Gateway | [gateway example](infra/gateway/terraform.tfvars.example) | Foundry `gateway_backend`; optional logging `gateway_otlp` |
+| Hosted agent | [hosted-agent example](infra/hosted-agent/terraform.tfvars.example) | Registry login hostname; gateway alias outputs; optional Foundry `application_insights_id` |
+
+Copy each template to a private file such as `dev.tfvars`. Replace every
+`<...>` placeholder, choose your own resource names (globally unique where
+marked), and keep subscription/tenant, region and tags consistent for the
+intended environment. Resource-group and project names are illustrative too.
+The model settings illustrate `gpt-5-mini`, version `2025-08-07`, capacity 10;
+they are not a current availability, quota, price or data-residency guarantee.
+
+Telemetry and deployer-access opt-ins default to `null` or `false` in the
+templates; commented object shapes show what an approved opt-in requires.
+Native gateway telemetry requires both the logging component and gateway
+exporter opt-ins. Project telemetry and the runtime ingestion grant are
+separate. Use actual root outputs and Azure-returned metadata for IDs/endpoints,
+not placeholder text or constructed URLs. Obtain the project endpoint, alias
+model base URL, existing RAI policy ID and separately published image digest
+before configuring the hosted agent.
+
+For example, from the repository root:
+
+```sh
+cp infra/logging/terraform.tfvars.example infra/logging/dev.tfvars
+# Edit the ignored copy and replace every placeholder before proceeding.
+# Only after target, costs and the existing remote backend are approved:
+terraform -chdir=infra/logging init -backend-config=/secure/path/logging.backend.hcl
+terraform -chdir=infra/logging plan -input=false -var-file=dev.tfvars
+```
+
+Repeat with each root's own template and distinct remote-state key, following
+the [root handoff order](#root-handoffs-and-order). With `-chdir`, the relative
+`-var-file` path is resolved inside that root. Backend settings are supplied
+separately, never as workload variables. Existing ignore rules keep private
+`*.tfvars`, `*.tfvars.json`, state, plans and `*.backend.hcl` out of git while
+allowing the `.tfvars.example` templates to be tracked.
+
+Terraform does not load `.tfvars.example` or `dev.tfvars` automatically; select
+the edited private file explicitly with `-var-file`. Editing a checked-in
+example does not change deployed infrastructure. No sample file authorizes
+an apply, backend migration, image push or model invocation.
 
 ## Local checks
 
