@@ -21,6 +21,15 @@ resource "azapi_resource" "this" {
           endpoint = { url = var.endpoint }
         }
       } : key => value if var.provider_type == "Custom" },
+      { for key, value in {
+        authentication = {
+          githubApp = var.github_app == null ? null : {
+            appId          = var.github_app.app_id
+            installationId = var.github_app.installation_id
+            privateKey     = var.github_app.private_key
+          }
+        }
+      } : key => value if var.provider_type == "GitHub" },
       # Only header presence controls payload shape; values remain sensitive.
       { for key, value in {
         authentication = {

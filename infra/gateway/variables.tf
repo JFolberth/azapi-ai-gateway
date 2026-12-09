@@ -15,24 +15,24 @@ variable "backend" {
     condition = var.provider_type == "Foundry" ? (
       var.backend.account_id != null && var.backend.endpoint != null
     ) : var.backend.account_id == null && var.backend.endpoint == null
-    error_message = "Foundry requires backend.account_id and backend.endpoint; Custom must omit both and use custom_provider."
+    error_message = "Foundry requires backend.account_id and backend.endpoint; Custom and GitHub must omit both and use their provider-specific authentication."
   }
 }
 
 variable "provider_type" {
   type        = string
-  description = "Foundry (default) or Custom model provider. The service does not allow changing an existing provider's kind."
+  description = "Foundry (default), Custom or GitHub model provider. The service does not allow changing an existing provider's kind."
   default     = "Foundry"
   nullable    = false
   validation {
-    condition     = contains(["Foundry", "Custom"], var.provider_type)
-    error_message = "provider_type must be Foundry or Custom."
+    condition     = contains(["Foundry", "Custom", "GitHub"], var.provider_type)
+    error_message = "provider_type must be Foundry, Custom or GitHub."
   }
 }
 
 variable "provider_name" {
   type        = string
-  description = "Provider resource name; defaults to the existing Foundry identity. Use a distinct reviewed name/state for a new Custom provider, not an in-place kind switch."
+  description = "Provider resource name; defaults to the existing Foundry identity. Use a distinct reviewed name/state for a new provider kind, not an in-place kind switch."
   default     = "foundry-provider"
   nullable    = false
 }
@@ -47,7 +47,22 @@ variable "custom_provider" {
   sensitive = true
   validation {
     condition     = var.provider_type == "Custom" ? var.custom_provider != null : var.custom_provider == null
-    error_message = "Custom requires custom_provider; Foundry must omit custom_provider."
+    error_message = "Custom requires custom_provider; Foundry and GitHub must omit custom_provider."
+  }
+}
+
+variable "github_app" {
+  description = "GitHub-only App authentication; no provider endpoint is supplied. Pass all credentials privately; Terraform state/plans retain the private key."
+  type = object({
+    app_id          = string
+    installation_id = string
+    private_key     = string
+  })
+  default   = null
+  sensitive = true
+  validation {
+    condition     = var.provider_type == "GitHub" ? var.github_app != null : var.github_app == null
+    error_message = "GitHub requires github_app; Foundry and Custom must omit github_app."
   }
 }
 

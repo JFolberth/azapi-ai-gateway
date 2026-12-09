@@ -25,6 +25,7 @@ module "provider" {
   account_id     = var.backend.account_id
   endpoint       = var.provider_type == "Custom" ? try(var.custom_provider.endpoint, null) : var.backend.endpoint
   custom_headers = var.custom_provider == null ? null : var.custom_provider.headers
+  github_app     = var.github_app
 }
 
 module "model" {

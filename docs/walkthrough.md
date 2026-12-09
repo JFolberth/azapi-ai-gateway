@@ -27,11 +27,11 @@ cross-resource correlation or cost reductions without measurements.
 ## Provider selection boundary
 
 `infra/modules/ai-gateway-model-provider` accepts `provider_type = "Foundry"`
-(the default) or `"Custom"`; the gateway root exposes this selection and a
+(the default), `"Custom"` or `"GitHub"`; the gateway root exposes this selection and a
 `provider_name` without changing the existing default resource identity.
-The [gateway example](../infra/gateway/terraform.tfvars.example) includes both
-input shapes, and [README](../README.md#foundry-or-custom-model-provider)
-shows the Custom alternative.
+The [gateway example](../infra/gateway/terraform.tfvars.example) includes all
+three input shapes, and [README](../README.md#foundry-custom-or-github-model-provider)
+explains the alternatives.
 
 Foundry requires `account_id` and an account-origin `endpoint`, sends only the
 `foundry` block and retains the gateway managed-identity authentication.
@@ -43,18 +43,28 @@ deliberately selects no backend authentication. No Foundry identity/audience
 is silently reused for Custom. Header values are sensitive but remain in
 Terraform state/plans; supply them privately and protect those artifacts.
 
+GitHub requires the typed sensitive `github_app` object at both module/root
+boundaries, mapping `app_id`, `installation_id`, `private_key` to the official
+`authentication.githubApp` fields `appId`, `installationId`, `privateKey`.
+It forbids a provider endpoint, Foundry account and Custom headers/configuration;
+the payload contains no `foundry`, `custom` or invented `github` block.
+The implementation does not invent GitHub PAT/header conventions or reuse
+managed identity. App credentials must be nonempty and supplied privately;
+private keys remain in state/plans despite redaction. Live key permissions and
+model/API compatibility are not established by offline payload tests.
+
 The official [provider contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-provider-resources/create-or-update?view=rest-aigateway-2026-11-01)
 requires the matching configuration block and makes provider type immutable.
-An existing Foundry provider cannot be converted in place. A new Custom
+An existing Foundry provider cannot be converted in place. A new Custom/GitHub
 resource/state and downstream model/alias plan require separate review and
 deployment approval, not an automatic migration.
 
 Only the provider registration is generalized. The root's `backend` still
 requires the model deployment ARM ID and dated version accepted by the
-Foundry-specific model module; for Custom, omit its account and endpoint fields.
+Foundry-specific model module; for Custom/GitHub, omit its account and endpoint fields.
 The other roots still provision a Foundry project/hosted agent and grant
-Foundry-specific roles. They do not authenticate an arbitrary Custom backend.
-No live Custom routing, API compatibility or data-handling guarantee follows
+Foundry-specific roles. They do not authenticate a Custom/GitHub backend.
+No live Custom/GitHub routing, API compatibility or data-handling guarantee follows
 from successful offline payload checks. The ordinary Foundry deployment and
 the model's supportedEndpoints-only configuration are preserved.
 

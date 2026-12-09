@@ -66,10 +66,92 @@ run "custom_explicit_no_authentication" {
 run "reject_unknown_provider" {
   command = plan
   variables {
-    provider_type = "GitHub"
+    provider_type = "Unsupported"
     account_id    = null
   }
   expect_failures = [var.provider_type]
+}
+
+run "github_app_payload" {
+  command = plan
+  variables {
+    provider_type = "GitHub"
+    account_id    = null
+    endpoint      = null
+    github_app = {
+      app_id          = "12345"
+      installation_id = "67890"
+      private_key     = "synthetic-test-value-not-a-private-key"
+    }
+  }
+  assert {
+    condition = jsonencode(azapi_resource.this.body) == jsonencode({
+      properties = {
+        modelProviderType = "GitHub"
+        displayName       = "foundry-provider"
+        authentication = {
+          githubApp = {
+            appId          = "12345"
+            installationId = "67890"
+            privateKey     = "synthetic-test-value-not-a-private-key"
+          }
+        }
+      }
+    })
+    error_message = "GitHub must emit only GitHub App authentication, without endpoint, Foundry, Custom, headers or managed identity."
+  }
+}
+
+run "reject_missing_github_app" {
+  command = plan
+  variables {
+    provider_type = "GitHub"
+    account_id    = null
+    endpoint      = null
+  }
+  expect_failures = [var.github_app]
+}
+
+run "reject_incomplete_github_app" {
+  command = plan
+  variables {
+    provider_type = "GitHub"
+    account_id    = null
+    endpoint      = null
+    github_app = {
+      app_id          = "12345"
+      installation_id = "67890"
+      private_key     = ""
+    }
+  }
+  expect_failures = [var.github_app]
+}
+
+run "reject_github_endpoint_and_headers" {
+  command = plan
+  variables {
+    provider_type  = "GitHub"
+    account_id     = null
+    custom_headers = {}
+    github_app = {
+      app_id          = "12345"
+      installation_id = "67890"
+      private_key     = "synthetic-test-value-not-a-private-key"
+    }
+  }
+  expect_failures = [var.endpoint, var.custom_headers]
+}
+
+run "reject_foundry_github_authentication" {
+  command = plan
+  variables {
+    github_app = {
+      app_id          = "12345"
+      installation_id = "67890"
+      private_key     = "synthetic-test-value-not-a-private-key"
+    }
+  }
+  expect_failures = [var.github_app]
 }
 
 run "reject_missing_foundry_account" {

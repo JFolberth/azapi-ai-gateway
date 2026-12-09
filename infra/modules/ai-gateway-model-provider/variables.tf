@@ -6,20 +6,20 @@ variable "account_id" {
     condition = var.provider_type == "Foundry" ? can(regex(
       "(?i)^/subscriptions/[0-9a-f-]{36}/resourceGroups/[^/]+/providers/Microsoft\\.CognitiveServices/accounts/[^/]+$", var.account_id
     )) : var.account_id == null
-    error_message = "Foundry requires a Cognitive Services account ARM ID; Custom must omit account_id."
+    error_message = "Foundry requires a Cognitive Services account ARM ID; Custom and GitHub must omit account_id."
   }
 }
 
 variable "endpoint" {
   type        = string
-  description = "Verified HTTPS provider base URL; Foundry requires an account origin, Custom may include a base path. No credentials, query strings or fragments."
-  nullable    = false
+  description = "Verified HTTPS provider base URL; Foundry requires an account origin, Custom may include a base path, GitHub must omit it. No credentials, query strings or fragments."
+  default     = null
   sensitive   = true
   validation {
-    condition = nonsensitive(can(regex(
+    condition = var.provider_type == "GitHub" ? nonsensitive(var.endpoint == null) : nonsensitive(can(regex(
       var.provider_type == "Foundry" ? "^https://[a-zA-Z0-9.-]+/?$" : "^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9._~!$&'()*+,;=:@%/-]*)?$", var.endpoint
     )))
-    error_message = "Supply a verified HTTPS origin for Foundry, or HTTPS base URL for Custom, without userinfo, query strings or fragments."
+    error_message = "Supply a verified HTTPS origin for Foundry, or HTTPS base URL for Custom, without userinfo, query strings or fragments; GitHub must omit endpoint."
   }
 }
 
@@ -29,19 +29,19 @@ variable "provider_type" {
   default     = "Foundry"
   nullable    = false
   validation {
-    condition     = contains(["Foundry", "Custom"], var.provider_type)
-    error_message = "provider_type must be Foundry or Custom."
+    condition     = contains(["Foundry", "Custom", "GitHub"], var.provider_type)
+    error_message = "provider_type must be Foundry, Custom or GitHub."
   }
 }
 
 variable "custom_headers" {
   type        = map(string)
-  description = "Custom-only secret authentication headers. Supply {} explicitly for an unauthenticated backend; omit for Foundry. Values are sensitive but persist in Terraform state/plans."
+  description = "Custom-only secret authentication headers. Supply {} explicitly for an unauthenticated backend; omit for Foundry/GitHub. Values are sensitive but persist in Terraform state/plans."
   default     = null
   sensitive   = true
   validation {
     condition     = var.provider_type == "Custom" ? var.custom_headers != null : var.custom_headers == null
-    error_message = "Custom requires explicit custom_headers ({} for no authentication); Foundry must omit custom_headers."
+    error_message = "Custom requires explicit custom_headers ({} for no authentication); Foundry and GitHub must omit custom_headers."
   }
   validation {
     condition = var.custom_headers == null ? true : alltrue([
@@ -49,6 +49,28 @@ variable "custom_headers" {
       can(regex("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$", name)) && (value == null ? false : length(trimspace(value)) > 0 && !can(regex("[\\r\\n]", value)))
     ])
     error_message = "Custom header names must be HTTP tokens and values must be nonempty single-line strings."
+  }
+}
+
+variable "github_app" {
+  description = "GitHub-only App authentication. Supply all fields privately; private keys remain in Terraform state/plans despite redaction."
+  type = object({
+    app_id          = string
+    installation_id = string
+    private_key     = string
+  })
+  default   = null
+  sensitive = true
+  validation {
+    condition     = var.provider_type == "GitHub" ? var.github_app != null : var.github_app == null
+    error_message = "GitHub requires github_app; Foundry and Custom must omit github_app."
+  }
+  validation {
+    condition = var.github_app == null ? true : alltrue([
+      for value in [var.github_app.app_id, var.github_app.installation_id, var.github_app.private_key] :
+      value == null ? false : length(trimspace(value)) > 0
+    ])
+    error_message = "GitHub App app_id, installation_id and private_key must all be nonempty."
   }
 }
 
