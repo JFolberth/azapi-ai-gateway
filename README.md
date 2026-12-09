@@ -150,13 +150,23 @@ URLs from resource names.
    target service. If explicitly opting into telemetry, set `telemetry` to the
    fully populated logging `gateway_otlp` output; the gateway identity receives
    a scoped DCR publisher grant. Payload capture remains off. Output
-   `gateway_principal_id`, `alias_id`, and `alias_name`. The gateway model uses
-   relative backend paths such as `/openai/v1/responses`, with an explicit
-   `v1/responses` API mapping. The `supported_endpoints` module input builds
-   these `endpoints` mappings; the separate `supportedEndpoints` capability
-   property is omitted from the request. Read the alias's service-returned
+   `gateway_principal_id`, `alias_id`, and `alias_name`. The gateway model sends
+   the `supported_endpoints` module input as `supportedEndpoints`, defaulting to
+   `["/openai/v1/responses"]`, and omits the separate `endpoints` API-mapping
+   property from the request. Read the alias's service-returned
    `properties.gatewayEndpoints` to obtain the complete model base URL;
    the hostname output is sensitive and is not the full model route.
+
+   **Endpoint omission caveat:** an in-place update omitting both `endpoints`
+   and `supportedEndpoints` was rejected by the deployed service with HTTP 400
+   `ValidationError`: `supportedEndpoints is required.` The model was unchanged.
+   A subsequent in-place update explicitly including `supportedEndpoints` while
+   omitting `endpoints` succeeded, and a fresh hosted-agent request and correlated
+   telemetry verified routing. Azure still returned the prior `v1/responses`
+   to `/openai/v1/responses` mapping; this cannot distinguish preservation from
+   synthesis, or prove mapping-free routing. The alias's returned capability
+   changed from `v1/responses` to `/openai/v1/responses`. These update tests do
+   not establish fresh-create behavior without explicit mappings.
 5. Reapply **Foundry** with the gateway principal as `gateway_principal_id`.
    This grants the gateway identity Foundry User and Cognitive Services OpenAI
    User on the account. Wait for authorization propagation before testing.

@@ -36,7 +36,7 @@ variable "provider_id" {
 
 variable "supported_endpoints" {
   type        = set(string)
-  description = "Verified native model endpoint paths; no translation policies are added."
+  description = "Verified native model endpoint paths sent as supportedEndpoints; no explicit API mappings or translation policies are added."
   default     = ["/openai/v1/responses"]
   nullable    = false
   validation {
