@@ -54,8 +54,8 @@ requires the model deployment ARM ID and dated version accepted by the
 Foundry-specific model module; for Custom, omit its account and endpoint fields.
 The other roots still provision a Foundry project/hosted agent and grant
 Foundry-specific roles. They do not authenticate an arbitrary Custom backend.
-No live Custom routing, API compatibility or data-handling guarantee follows
-from successful offline payload checks. The ordinary Foundry deployment and
+This provider registration does not establish live Custom routing, API
+compatibility or data-handling guarantees. The ordinary Foundry deployment and
 the model's supportedEndpoints-only configuration are preserved.
 
 ## Terraform calls and telemetry

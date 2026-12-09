@@ -106,15 +106,6 @@ done
 python3.12 -m py_compile src/agent/main.py
 ```
 
-Provider selection has offline plan tests using Terraform's mocked AzAPI
-provider (no Azure credentials or model calls):
-
-```sh
-terraform -chdir=infra/modules/ai-gateway-model-provider init -backend=false
-terraform -chdir=infra/modules/ai-gateway-model-provider test
-terraform -chdir=infra/gateway test
-```
-
 After an explicitly approved backend and target are selected, initialize each
 root separately with its own reviewed backend configuration and state key. Do
 not reuse the backend-free local initialization for a real deployment; run
@@ -251,8 +242,8 @@ documents that configuration for Foundry.
 The service's provider kind **cannot be changed after creation**. Do not switch
 the kind on an existing resource or assume changing its name is safe: review
 the resulting plan and obtain separate approval for any new/replaced resources.
-The current deployment remains Foundry. Custom payloads are checked offline,
-not verified against a live Custom backend.
+The current deployment remains Foundry. Custom behavior has not been verified
+against a live Custom backend.
 
 This is provider-module selection, **not an entirely provider-agnostic sample**.
 The gateway model module still requires a Cognitive Services deployment ARM ID
