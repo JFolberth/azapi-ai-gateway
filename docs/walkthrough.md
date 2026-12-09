@@ -24,6 +24,40 @@ review. This example uses public network access and is not a private-network
 reference architecture. It does not assert latency, routing improvements,
 cross-resource correlation or cost reductions without measurements.
 
+## Provider selection boundary
+
+`infra/modules/ai-gateway-model-provider` accepts `provider_type = "Foundry"`
+(the default) or `"Custom"`; the gateway root exposes this selection and a
+`provider_name` without changing the existing default resource identity.
+The [gateway example](../infra/gateway/terraform.tfvars.example) includes both
+input shapes, and [README](../README.md#foundry-or-custom-model-provider)
+shows the Custom alternative.
+
+Foundry requires `account_id` and an account-origin `endpoint`, sends only the
+`foundry` block and retains the gateway managed-identity authentication.
+Custom forbids the Foundry account configuration and sends only
+`custom.endpoint`; it allows a verified HTTPS base path. The module requires
+`custom_headers` explicitly for Custom, exposed as `custom_provider.headers`
+at the root: nonempty maps produce secret `authentication.headers`, while `{}`
+deliberately selects no backend authentication. No Foundry identity/audience
+is silently reused for Custom. Header values are sensitive but remain in
+Terraform state/plans; supply them privately and protect those artifacts.
+
+The official [provider contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-provider-resources/create-or-update?view=rest-aigateway-2026-11-01)
+requires the matching configuration block and makes provider type immutable.
+An existing Foundry provider cannot be converted in place. A new Custom
+resource/state and downstream model/alias plan require separate review and
+deployment approval, not an automatic migration.
+
+Only the provider registration is generalized. The root's `backend` still
+requires the model deployment ARM ID and dated version accepted by the
+Foundry-specific model module; for Custom, omit its account and endpoint fields.
+The other roots still provision a Foundry project/hosted agent and grant
+Foundry-specific roles. They do not authenticate an arbitrary Custom backend.
+This provider registration does not establish live Custom routing, API
+compatibility or data-handling guarantees. The ordinary Foundry deployment and
+the model's supportedEndpoints-only configuration are preserved.
+
 ## Terraform calls and telemetry
 
 Terraform's AzAPI resources perform Azure management-plane operations; the
