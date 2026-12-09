@@ -4,14 +4,32 @@ resource "azapi_resource" "this" {
   parent_id = var.workspace_id
   # https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-provider-resources/create-or-update?view=rest-aigateway-2026-11-01
   body = {
-    properties = {
-      modelProviderType = "Foundry"
-      displayName       = var.name
-      foundry = {
-        endpoint    = { url = var.endpoint }
-        resourceIds = [var.account_id]
-      }
-      authentication = { managedIdentity = { resource = "https://cognitiveservices.azure.com/" } }
-    }
+    properties = merge(
+      {
+        modelProviderType = var.provider_type
+        displayName       = var.name
+      },
+      { for key, value in {
+        foundry = {
+          endpoint    = { url = var.endpoint }
+          resourceIds = [var.account_id]
+        }
+        authentication = { managedIdentity = { resource = "https://cognitiveservices.azure.com/" } }
+      } : key => value if var.provider_type == "Foundry" },
+      { for key, value in {
+        custom = {
+          endpoint = { url = var.endpoint }
+        }
+      } : key => value if var.provider_type == "Custom" },
+      # Only header presence controls payload shape; values remain sensitive.
+      { for key, value in {
+        authentication = {
+          headers = [for name, value in coalesce(var.custom_headers, {}) : {
+            name  = name
+            value = value
+          }]
+        }
+      } : key => value if var.provider_type == "Custom" && nonsensitive(length(coalesce(var.custom_headers, {})) > 0) }
+    )
   }
 }

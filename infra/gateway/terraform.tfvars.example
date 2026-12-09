@@ -15,6 +15,12 @@ alias_name          = "agent-model"
 # Leave null unless an explicit SKU is reviewed against the current service.
 gateway_sku = null
 
+# Foundry is the backward-compatible default. Provider kind is immutable:
+# do not switch an existing deployed provider to Custom in place.
+provider_type   = "Foundry"
+provider_name   = "foundry-provider"
+custom_provider = null
+
 # Replace this entire object with foundry.gateway_backend.
 # The endpoint must be returned by Azure, not inferred from account/region.
 backend = {
@@ -23,6 +29,24 @@ backend = {
   deployment_id = "<PASTE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
   model_version = "2025-08-07"
 }
+
+# Custom alternative: REPLACE the provider settings and backend above, do not
+# append duplicate assignments. Confirm the URL and backend API compatibility.
+# This root's model still requires a Cognitive Services deployment ARM ID and
+# dated model version; other roots/Foundry RBAC are not provider-agnostic.
+# provider_type = "Custom"
+# provider_name = "custom-provider"
+# custom_provider = {
+#   endpoint = "<PASTE_VERIFIED_CUSTOM_HTTPS_BASE_URL>"
+#   headers  = {} # Explicitly no backend auth; only for a reviewed backend.
+# }
+# backend = {
+#   deployment_id = "<PASTE_COMPATIBLE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
+#   model_version = "2025-08-07"
+# }
+# Omit backend.account_id/endpoint for Custom. For header authentication,
+# supply custom_provider.headers privately (for example an api-key header);
+# never put credentials here. Sensitive values still persist in state/plans.
 
 # Estimated policy limits, not a hard billing cap or tested enforcement promise.
 policy_limits = {

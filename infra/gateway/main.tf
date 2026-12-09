@@ -18,11 +18,13 @@ locals {
 }
 
 module "provider" {
-  source       = "../modules/ai-gateway-model-provider"
-  name         = "foundry-provider"
-  workspace_id = local.workspace_id
-  account_id   = var.backend.account_id
-  endpoint     = var.backend.endpoint
+  source         = "../modules/ai-gateway-model-provider"
+  name           = var.provider_name
+  provider_type  = var.provider_type
+  workspace_id   = local.workspace_id
+  account_id     = var.backend.account_id
+  endpoint       = var.provider_type == "Custom" ? try(var.custom_provider.endpoint, null) : var.backend.endpoint
+  custom_headers = var.custom_provider == null ? null : var.custom_provider.headers
 }
 
 module "model" {

@@ -106,6 +106,15 @@ done
 python3.12 -m py_compile src/agent/main.py
 ```
 
+Provider selection has offline plan tests using Terraform's mocked AzAPI
+provider (no Azure credentials or model calls):
+
+```sh
+terraform -chdir=infra/modules/ai-gateway-model-provider init -backend=false
+terraform -chdir=infra/modules/ai-gateway-model-provider test
+terraform -chdir=infra/gateway test
+```
+
 After an explicitly approved backend and target are selected, initialize each
 root separately with its own reviewed backend configuration and state key. Do
 not reuse the backend-free local initialization for a real deployment; run
@@ -201,6 +210,56 @@ pip configuration instead of guessing it. Keep TLS verification and
 `--require-hashes` enabled; never put credentials in build arguments, source,
 image layers or logs. Host pip configuration is not automatically inherited
 by Docker builds.
+
+## Foundry or Custom model provider
+
+The gateway root exposes `provider_type` (`"Foundry"` by default) and
+`provider_name` (`"foundry-provider"` by default). Existing `backend` objects
+from Foundry remain compatible: the provider sends only `foundry`, including
+the account resource ID and service-returned endpoint, with the same gateway
+managed-identity audience `https://cognitiveservices.azure.com/`.
+
+For a **new, separately reviewed Custom provider**, replace the corresponding
+assignments in the [gateway example](infra/gateway/terraform.tfvars.example):
+
+```hcl
+provider_type = "Custom"
+provider_name = "custom-provider"
+custom_provider = {
+  endpoint = "<PASTE_VERIFIED_CUSTOM_HTTPS_BASE_URL>"
+  headers  = {} # Explicit no-auth choice, only for a reviewed backend.
+}
+backend = {
+  deployment_id = "<PASTE_COMPATIBLE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
+  model_version = "2025-08-07"
+}
+```
+
+Custom sends only `custom.endpoint`; Foundry account/endpoint fields must be
+omitted from `backend`. The Custom base URL may include a path; it must use
+HTTPS without embedded credentials, query strings or fragments. For backend
+header authentication, supply `custom_provider.headers` privately as a
+header-name/value map (for example `api-key`). Nonempty headers produce
+`authentication.headers`; `{}` explicitly omits authentication. Foundry
+rejects Custom settings, and Custom requires an explicit authentication choice.
+Sensitive markings redact values but **do not remove credentials from
+Terraform state or saved plans**. Do not commit header values or show plans
+in shared logs. Custom managed-identity authentication is not implemented;
+the [REST contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-provider-resources/create-or-update?view=rest-aigateway-2026-11-01)
+documents that configuration for Foundry.
+
+The service's provider kind **cannot be changed after creation**. Do not switch
+the kind on an existing resource or assume changing its name is safe: review
+the resulting plan and obtain separate approval for any new/replaced resources.
+The current deployment remains Foundry. Custom payloads are checked offline,
+not verified against a live Custom backend.
+
+This is provider-module selection, **not an entirely provider-agnostic sample**.
+The gateway model module still requires a Cognitive Services deployment ARM ID
+and dated model version; the Foundry and hosted-agent roots, Responses protocol
+and Foundry-specific RBAC handoff remain unchanged. Review Custom API/model
+compatibility, backend authentication and egress/privacy independently.
+See the [walkthrough](docs/walkthrough.md#provider-selection-boundary).
 
 ## Licensing
 
