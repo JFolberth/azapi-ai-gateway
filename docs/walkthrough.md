@@ -10,12 +10,18 @@ Responses client and the configured gateway alias. It uses no tools.
 
 The **gateway identity** authenticates to the Foundry account and its model
 deployment. The alias points to a single registered backend model in this
-example. Gateway policies set per-identity request and token limits and an
-estimated monthly cost limit. These limits are not a guarantee of billed
-spend, availability or savings. This configuration does not enable automatic
-model selection, failover or retries. Supported models, APIs, regions, quota
-and policies must be checked for the target at deployment time. Use the actual
-gateway model base URL from the service, not a constructed hostname.
+example, using priority-only routing. The alias configuration declares no
+automatic model selection, request/token/cost policies, failover or retries.
+It provides no example-level rate limit or spending cap. Supported models,
+APIs, regions and quota must be checked for the target at deployment time.
+Use the actual gateway model base URL from the service, not a constructed hostname.
+
+The alias remains required as the stable routing name used by the hosted agent.
+Remove `policy_limits` from older private variable files. This source
+simplification does not remove policies already present on a deployed alias;
+verify live settings and review a separately approved deployment plan.
+Direct alias-module callers must also drop `auto_model_selection` and
+`backend_models[*].selector_model_name`.
 
 A gateway can centralize aliasing, access control, policies and telemetry
 across clients. It also adds a service and operational dependency. Configured

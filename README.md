@@ -144,10 +144,11 @@ URLs from resource names.
    authorization propagation. Project creation precedes model deployment to
    avoid concurrent-write conflicts on the parent account.
 4. **`infra/gateway`** takes `location`, `resource_group_name`, `gateway_name`,
-   `backend` from Foundry's `gateway_backend`, `model_name`, `alias_name`, and
-   `policy_limits = { requests_per_minute, tokens_per_minute,
-   monthly_cost_usd }`. An optional `gateway_sku` must be supported by the
-   target service. If explicitly opting into telemetry, set `telemetry` to the
+   `backend` from Foundry's `gateway_backend`, `model_name`, and `alias_name`.
+   The alias maps to that registered model with priority-only routing; it
+   declares no automatic model selection or alias policies. An optional
+   `gateway_sku` must be supported by the target service. If explicitly opting
+   into telemetry, set `telemetry` to the
    fully populated logging `gateway_otlp` output; the gateway identity receives
    a scoped DCR publisher grant. Payload capture remains off. Output
    `gateway_principal_id`, `alias_id`, and `alias_name`. The gateway model sends
@@ -156,6 +157,10 @@ URLs from resource names.
    property from the request. Read the alias's service-returned
    `properties.gatewayEndpoints` to obtain the complete model base URL;
    the hostname output is sensitive and is not the full model route.
+
+   Remove `policy_limits` from older private variable files. Removing these
+   declarations does not clear policies on an existing Azure alias by itself;
+   review its live configuration and an explicitly approved deployment plan.
 
    **Endpoint omission caveat:** an in-place update omitting both `endpoints`
    and `supportedEndpoints` was rejected by the deployed service with HTTP 400

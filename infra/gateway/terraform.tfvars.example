@@ -48,13 +48,6 @@ backend = {
 # supply custom_provider.headers privately (for example an api-key header);
 # never put credentials here. Sensitive values still persist in state/plans.
 
-# Estimated policy limits, not a hard billing cap or tested enforcement promise.
-policy_limits = {
-  requests_per_minute = 10
-  tokens_per_minute   = 10000
-  monthly_cost_usd    = 10
-}
-
 # Opt-in: null skips the gateway exporter and its DCR ingestion grant.
 # To enable, replace null with the complete logging.gateway_otlp output only
 # after its service-returned DCR/endpoints are populated and reviewed.

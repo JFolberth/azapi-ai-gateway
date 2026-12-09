@@ -72,14 +72,6 @@ variable "model_name" {
   type = string
 }
 
-variable "policy_limits" {
-  type = object({
-    requests_per_minute = number
-    tokens_per_minute   = number
-    monthly_cost_usd    = number
-  })
-}
-
 variable "resource_group_name" {
   type = string
 }

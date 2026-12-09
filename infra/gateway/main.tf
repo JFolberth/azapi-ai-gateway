@@ -36,11 +36,10 @@ module "model" {
 }
 
 module "alias" {
-  source        = "../modules/ai-gateway-model-alias"
-  name          = var.alias_name
-  workspace_id  = local.workspace_id
-  model_id      = module.model.id
-  policy_limits = var.policy_limits
+  source       = "../modules/ai-gateway-model-alias"
+  name         = var.alias_name
+  workspace_id = local.workspace_id
+  model_id     = module.model.id
 }
 
 module "telemetry_publisher" {
