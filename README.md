@@ -145,8 +145,17 @@ URLs from resource names.
    avoid concurrent-write conflicts on the parent account.
 4. **`infra/gateway`** takes `location`, `resource_group_name`, `gateway_name`,
    `backend` from Foundry's `gateway_backend`, `model_name`, and `alias_name`.
-   The alias maps to that registered model with priority-only routing; it
-   declares no automatic model selection or alias policies. An optional
+   The alias defaults to that registered model with priority-only routing.
+   Optional `auto_model_selection = { objective = "Balanced" }` enables
+   selection across a complete `alias_backend_models` list of at least two
+   registered models with unique canonical `selector_model_name` values.
+   The [gateway variable example](infra/gateway/terraform.tfvars.example)
+   shows both modes. This root creates only one model; additional candidates
+   must already exist and be compatible with the alias workspace/API. Multiple
+   backends are needed for meaningful load distribution or fallback, but
+   retries/failure rules are not configured here. Alias policies remain absent.
+   See [routing limitations](docs/walkthrough.md#optional-alias-model-selection).
+   An optional
    `gateway_sku` must be supported by the target service. If explicitly opting
    into telemetry, set `telemetry` to the
    fully populated logging `gateway_otlp` output; the gateway identity receives

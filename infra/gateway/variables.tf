@@ -2,6 +2,26 @@ variable "alias_name" {
   type = string
 }
 
+variable "alias_backend_models" {
+  description = "Optional complete set of existing registered gateway models for the alias. Empty uses the model created by this root; otherwise include that model explicitly if desired."
+  type = list(object({
+    resource_id         = string
+    selector_model_name = optional(string)
+    priority            = optional(number, 0)
+    weight              = optional(number, 100)
+  }))
+  default  = []
+  nullable = false
+}
+
+variable "auto_model_selection" {
+  description = "Opt-in Balanced selection across at least two alias_backend_models with canonical selector names. Null retains priority-only routing."
+  type = object({
+    objective = string
+  })
+  default = null
+}
+
 variable "backend" {
   description = "Model deployment metadata remains Foundry-specific. Account and endpoint are used only for a Foundry provider."
   type = object({

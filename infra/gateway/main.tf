@@ -36,10 +36,12 @@ module "model" {
 }
 
 module "alias" {
-  source       = "../modules/ai-gateway-model-alias"
-  name         = var.alias_name
-  workspace_id = local.workspace_id
-  model_id     = module.model.id
+  source               = "../modules/ai-gateway-model-alias"
+  name                 = var.alias_name
+  workspace_id         = local.workspace_id
+  model_id             = length(var.alias_backend_models) == 0 ? module.model.id : null
+  backend_models       = var.alias_backend_models
+  auto_model_selection = var.auto_model_selection
 }
 
 module "telemetry_publisher" {

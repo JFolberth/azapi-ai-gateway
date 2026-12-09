@@ -10,8 +10,9 @@ Responses client and the configured gateway alias. It uses no tools.
 
 The **gateway identity** authenticates to the Foundry account and its model
 deployment. The alias points to a single registered backend model in this
-example, using priority-only routing. The alias configuration declares no
-automatic model selection, request/token/cost policies, failover or retries.
+example by default, using priority-only routing. Balanced automatic model
+selection can be enabled explicitly with multiple registered backend models.
+The alias configuration declares no request/token/cost policies, failure rules or retries.
 It provides no example-level rate limit or spending cap. Supported models,
 APIs, regions and quota must be checked for the target at deployment time.
 Use the actual gateway model base URL from the service, not a constructed hostname.
@@ -20,8 +21,6 @@ The alias remains required as the stable routing name used by the hosted agent.
 Remove `policy_limits` from older private variable files. This source
 simplification does not remove policies already present on a deployed alias;
 verify live settings and review a separately approved deployment plan.
-Direct alias-module callers must also drop `auto_model_selection` and
-`backend_models[*].selector_model_name`.
 
 A gateway can centralize aliasing, access control, policies and telemetry
 across clients. It also adds a service and operational dependency. Configured
@@ -29,6 +28,31 @@ policies, telemetry retention, authentication and networking need independent
 review. This example uses public network access and is not a private-network
 reference architecture. It does not assert latency, routing improvements,
 cross-resource correlation or cost reductions without measurements.
+
+## Optional alias model selection
+
+The root defaults to `auto_model_selection = null` and
+`alias_backend_models = []`: the alias links directly to the single model
+created by this root. An explicit backend list replaces that complete alias
+set; include the root-created model's actual gateway-model ARM ID if it should
+remain a candidate. Listing another backend does not create it.
+
+To opt in, set `auto_model_selection = { objective = "Balanced" }` and provide
+at least two registered gateway models with unique, nonempty canonical
+`selector_model_name` values in `alias_backend_models`. The alias emits the
+documented `autoModelSelection.objective`, each backend's `selectorModelName`,
+priority/weight, and `selectionOrder = ["autoModelSelection", "priority"]`.
+With the option disabled it omits selector fields and uses `["priority"]`.
+See the [gateway example](../infra/gateway/terraform.tfvars.example) and
+[official alias contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-alias-resources/create-or-update?view=rest-aigateway-2026-11-01).
+
+Meaningful load balancing or fallback requires multiple compatible backends;
+one model offers no alternative destination. Multiple models and selection
+order alone do not enable error-triggered failover: this example configures
+neither failure rules nor retries. Canonical selector support, model/API
+compatibility, routing choices and availability require service verification.
+No live automatic-selection behavior is established by these source settings.
+Alias policies remain removed.
 
 ## Provider selection boundary
 

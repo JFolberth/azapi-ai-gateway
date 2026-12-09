@@ -1,8 +1,21 @@
+variable "auto_model_selection" {
+  type = object({
+    objective = string
+  })
+  description = "Optional auto-selection objective; null keeps priority-only routing."
+  default     = null
+  validation {
+    condition     = var.auto_model_selection == null ? true : var.auto_model_selection.objective == "Balanced"
+    error_message = "Only the officially verified Balanced selection objective is supported."
+  }
+}
+
 variable "backend_models" {
   type = list(object({
-    resource_id = string
-    priority    = optional(number, 0)
-    weight      = optional(number, 100)
+    resource_id         = string
+    selector_model_name = optional(string)
+    priority            = optional(number, 0)
+    weight              = optional(number, 100)
   }))
   description = "Optional complete backend set. When omitted, the legacy single model_id input is used."
   default     = []
@@ -21,6 +34,14 @@ variable "backend_models" {
       ])
     )
     error_message = "Backend IDs must be unique gateway model ARM IDs with nonnegative integer priorities and integer weights from 1 to 100."
+  }
+  validation {
+    condition = var.auto_model_selection == null ? true : (
+      length(var.backend_models) >= 2 &&
+      alltrue([for backend in var.backend_models : try(length(trimspace(backend.selector_model_name)) > 0, false)]) &&
+      length(toset([for backend in var.backend_models : try(lower(backend.selector_model_name), "")])) == length(var.backend_models)
+    )
+    error_message = "Balanced selection requires at least two backends with unique, nonempty canonical selector model names."
   }
 }
 

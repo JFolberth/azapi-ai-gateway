@@ -12,6 +12,29 @@ resource_group_name = "rg-ai-gateway-gateway-dev"
 gateway_name        = "<REPLACE_GLOBALLY_UNIQUE_GATEWAY_NAME>"
 model_name          = "gpt-5-mini"
 alias_name          = "agent-model"
+
+# Default: alias points to this root's single registered model. No policies.
+auto_model_selection = null
+alias_backend_models = []
+# Opt-in: replace the two values above, after registering compatible models.
+# auto_model_selection = { objective = "Balanced" }
+# alias_backend_models = [
+#   {
+#     resource_id         = "<PASTE_FIRST_REGISTERED_GATEWAY_MODEL_ARM_ID>"
+#     selector_model_name = "<VERIFIED_FIRST_CANONICAL_SELECTOR_MODEL_NAME>"
+#     priority            = 0
+#     weight              = 100
+#   },
+#   {
+#     resource_id         = "<PASTE_SECOND_REGISTERED_GATEWAY_MODEL_ARM_ID>"
+#     selector_model_name = "<VERIFIED_SECOND_CANONICAL_SELECTOR_MODEL_NAME>"
+#     priority            = 0
+#     weight              = 100
+#   }
+# ]
+# This is the COMPLETE alias backend set; include this root's registered model
+# explicitly if wanted. It does not create another model or enable retries.
+
 # Leave null unless an explicit SKU is reviewed against the current service.
 gateway_sku = null
 
