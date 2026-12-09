@@ -72,57 +72,6 @@ run "reject_custom_foundry_configuration" {
       endpoint = "https://models.example.invalid/v1"
       headers  = {}
     }
-
   }
   expect_failures = [var.backend]
-}
-
-run "github_root_handoff" {
-  command = plan
-  variables {
-    provider_type = "GitHub"
-    provider_name = "github-provider"
-    github_app = {
-      app_id          = "12345"
-      installation_id = "67890"
-      private_key     = "synthetic-test-value-not-a-private-key"
-    }
-    backend = {
-      deployment_id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/example-rg/providers/Microsoft.CognitiveServices/accounts/example-account/deployments/gpt-5-mini"
-      model_version = "2025-08-07"
-    }
-  }
-}
-
-run "reject_missing_github_configuration" {
-  command = plan
-  variables {
-    provider_type = "GitHub"
-    backend = {
-      deployment_id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/example-rg/providers/Microsoft.CognitiveServices/accounts/example-account/deployments/gpt-5-mini"
-      model_version = "2025-08-07"
-    }
-  }
-  expect_failures = [var.github_app]
-}
-
-run "reject_custom_github_configuration" {
-  command = plan
-  variables {
-    provider_type = "Custom"
-    custom_provider = {
-      endpoint = "https://models.example.invalid/v1"
-      headers  = {}
-    }
-    github_app = {
-      app_id          = "12345"
-      installation_id = "67890"
-      private_key     = "synthetic-test-value-not-a-private-key"
-    }
-    backend = {
-      deployment_id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/example-rg/providers/Microsoft.CognitiveServices/accounts/example-account/deployments/gpt-5-mini"
-      model_version = "2025-08-07"
-    }
-  }
-  expect_failures = [var.github_app]
 }

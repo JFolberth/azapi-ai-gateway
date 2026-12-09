@@ -16,11 +16,10 @@ alias_name          = "agent-model"
 gateway_sku = null
 
 # Foundry is the backward-compatible default. Provider kind is immutable:
-# do not switch an existing deployed provider to another kind in place.
+# do not switch an existing deployed provider to Custom in place.
 provider_type   = "Foundry"
 provider_name   = "foundry-provider"
 custom_provider = null
-github_app      = null
 
 # Replace this entire object with foundry.gateway_backend.
 # The endpoint must be returned by Azure, not inferred from account/region.
@@ -48,23 +47,6 @@ backend = {
 # Omit backend.account_id/endpoint for Custom. For header authentication,
 # supply custom_provider.headers privately (for example an api-key header);
 # never put credentials here. Sensitive values still persist in state/plans.
-
-# GitHub alternative: REPLACE provider settings/backend above, do not append
-# duplicate assignments. No endpoint, Foundry account ID or custom headers.
-# provider_type   = "GitHub"
-# provider_name   = "github-provider"
-# custom_provider = null
-# github_app = {
-#   app_id          = "<SUPPLY_GITHUB_APP_ID_PRIVATELY>"
-#   installation_id = "<SUPPLY_GITHUB_INSTALLATION_ID_PRIVATELY>"
-#   private_key     = "<SUPPLY_GITHUB_APP_PRIVATE_KEY_PRIVATELY>"
-# }
-# backend = {
-#   deployment_id = "<PASTE_COMPATIBLE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
-#   model_version = "2025-08-07"
-# }
-# The model/hosted-agent roots remain Foundry-specific; this does not establish
-# GitHub model compatibility. Keys persist in state/plans despite redaction.
 
 # Estimated policy limits, not a hard billing cap or tested enforcement promise.
 policy_limits = {

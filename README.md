@@ -211,10 +211,9 @@ pip configuration instead of guessing it. Keep TLS verification and
 image layers or logs. Host pip configuration is not automatically inherited
 by Docker builds.
 
-## Foundry, Custom or GitHub model provider
+## Foundry or Custom model provider
 
-The gateway root exposes `provider_type` (`"Foundry"` by default, `"Custom"` or
-`"GitHub"`) and
+The gateway root exposes `provider_type` (`"Foundry"` by default) and
 `provider_name` (`"foundry-provider"` by default). Existing `backend` objects
 from Foundry remain compatible: the provider sends only `foundry`, including
 the account resource ID and service-returned endpoint, with the same gateway
@@ -249,39 +248,16 @@ in shared logs. Custom managed-identity authentication is not implemented;
 the [REST contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-provider-resources/create-or-update?view=rest-aigateway-2026-11-01)
 documents that configuration for Foundry.
 
-For a **new GitHub provider**, select `provider_type = "GitHub"` and a distinct
-`provider_name`, omit `backend.account_id`/`backend.endpoint`, and leave
-`custom_provider = null`. Supply the typed `github_app` object privately:
-
-```hcl
-github_app = {
-  app_id          = "<SUPPLY_GITHUB_APP_ID_PRIVATELY>"
-  installation_id = "<SUPPLY_GITHUB_INSTALLATION_ID_PRIVATELY>"
-  private_key     = "<SUPPLY_GITHUB_APP_PRIVATE_KEY_PRIVATELY>"
-}
-```
-
-GitHub emits `authentication.githubApp` with `appId`, `installationId` and
-`privateKey`, and neither `foundry`, `custom`, endpoint nor header authentication.
-There is no invented `github` configuration block or hardcoded GitHub URL.
-The [official ARM/AzAPI schema](https://learn.microsoft.com/azure/templates/microsoft.apimanagement/2026-11-01/aigateways/workspaces/modelproviders)
-documents these fields. This implementation uses GitHub App authentication;
-it does not guess PAT headers or synthesize bearer tokens. All three fields
-must be nonempty; key validity/permissions require independent verification.
-Other provider kinds reject `github_app`. Private keys are redacted but remain
-in Terraform state/plans; never commit them.
-
 The service's provider kind **cannot be changed after creation**. Do not switch
 the kind on an existing resource or assume changing its name is safe: review
 the resulting plan and obtain separate approval for any new/replaced resources.
-The current deployment remains Foundry. Custom and GitHub payloads are checked
-offline, not verified against live backends of those kinds.
+The current deployment remains Foundry. Custom payloads are checked offline,
+not verified against a live Custom backend.
 
 This is provider-module selection, **not an entirely provider-agnostic sample**.
 The gateway model module still requires a Cognitive Services deployment ARM ID
 and dated model version; the Foundry and hosted-agent roots, Responses protocol
-and Foundry-specific RBAC handoff remain unchanged. Custom and GitHub selections
-still need that model metadata in this root. Review non-Foundry API/model
+and Foundry-specific RBAC handoff remain unchanged. Review Custom API/model
 compatibility, backend authentication and egress/privacy independently.
 See the [walkthrough](docs/walkthrough.md#provider-selection-boundary).
 
