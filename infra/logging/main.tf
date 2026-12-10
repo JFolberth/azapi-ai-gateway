@@ -21,15 +21,3 @@ module "monitor_workspace" {
   resource_group_id       = module.resource_group.id
   resource_context_access = true
 }
-
-module "gateway_application_insights" {
-  count             = var.gateway_telemetry == null ? 0 : 1
-  source            = "../modules/application-insights"
-  location          = var.location
-  name              = var.gateway_telemetry.application_insights_name
-  resource_group_id = module.resource_group.id
-  workspace_id      = module.workspace.id
-  native_otlp = {
-    monitor_workspace_id = module.monitor_workspace.id
-  }
-}

@@ -109,17 +109,14 @@ variable "tags" {
 }
 
 variable "telemetry" {
-  description = "Opt-in, service-returned native OTLP endpoints and ingestion DCR."
+  description = "Opt-in gateway-owned native-OTLP Application Insights linked to shared logging workspaces. Leave exporter_enabled false until Azure returns its DCR/endpoints; then enable with a separately reviewed plan."
   type = object({
-    data_collection_rule_id = string
-    endpoints = object({
-      logs    = string
-      metrics = string
-      traces  = string
-    })
+    application_insights_name = string
+    workspace_id              = string
+    monitor_workspace_id      = string
+    exporter_enabled          = optional(bool, false)
   })
-  default   = null
-  sensitive = true
+  default = null
 }
 
 variable "tenant_id" {

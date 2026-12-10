@@ -44,20 +44,33 @@ module "alias" {
   auto_model_selection = var.auto_model_selection
 }
 
+module "gateway_application_insights" {
+  count             = var.telemetry == null ? 0 : 1
+  source            = "../modules/application-insights"
+  location          = var.location
+  name              = var.telemetry.application_insights_name
+  resource_group_id = module.resource_group.id
+  workspace_id      = var.telemetry.workspace_id
+  native_otlp = {
+    monitor_workspace_id = var.telemetry.monitor_workspace_id
+  }
+}
+
 module "telemetry_publisher" {
-  count              = nonsensitive(var.telemetry == null) ? 0 : 1
-  source             = "../modules/role-assignment"
-  principal_id       = module.gateway.principal_id
-  role_definition_id = "/subscriptions/${split("/", nonsensitive(var.telemetry.data_collection_rule_id))[2]}/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
-  scope_id           = nonsensitive(var.telemetry.data_collection_rule_id)
+  count        = var.telemetry == null ? 0 : (var.telemetry.exporter_enabled ? 1 : 0)
+  source       = "../modules/role-assignment"
+  principal_id = module.gateway.principal_id
+  # Monitoring Metrics Publisher: ingest only through the service-returned DCR.
+  role_definition_id = "/subscriptions/${split("/", module.gateway_application_insights[0].otlp.data_collection_rule_id)[2]}/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
+  scope_id           = module.gateway_application_insights[0].otlp.data_collection_rule_id
 }
 
 module "telemetry_exporter" {
-  count           = nonsensitive(var.telemetry == null) ? 0 : 1
+  count           = var.telemetry == null ? 0 : (var.telemetry.exporter_enabled ? 1 : 0)
   source          = "../modules/ai-gateway-telemetry-exporter"
   name            = "otlp"
   workspace_id    = local.workspace_id
-  endpoints       = var.telemetry.endpoints
+  endpoints       = module.gateway_application_insights[0].otlp.endpoints
   payload_capture = false
   depends_on      = [module.telemetry_publisher]
 }

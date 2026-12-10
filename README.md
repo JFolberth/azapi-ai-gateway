@@ -51,7 +51,7 @@ required inputs and relevant optional settings:
 | Logging | [logging example](infra/logging/terraform.tfvars.example) | None |
 | Registry | [registry example](infra/registry/terraform.tfvars.example) | Logging `workspace_id` |
 | Foundry | [Foundry example](infra/foundry/terraform.tfvars.example) | Logging `workspace_id`; registry `registry_id` / `login_server`; gateway principal on the second pass |
-| Gateway | [gateway example](infra/gateway/terraform.tfvars.example) | Foundry `gateway_backend`; optional logging `gateway_otlp` |
+| Gateway | [gateway example](infra/gateway/terraform.tfvars.example) | Foundry `gateway_backend`; logging `workspace_id` / `monitor_workspace_id` for optional gateway-owned Application Insights |
 | Hosted agent | [hosted-agent example](infra/hosted-agent/terraform.tfvars.example) | Registry login hostname; gateway alias outputs; optional Foundry `application_insights_id` |
 
 Copy each template to a private file such as `dev.tfvars`. Replace every
@@ -63,8 +63,9 @@ they are not a current availability, quota, price or data-residency guarantee.
 
 Telemetry and deployer-access opt-ins default to `null` or `false` in the
 templates; commented object shapes show what an approved opt-in requires.
-Native gateway telemetry requires both the logging component and gateway
-exporter opt-ins. Project telemetry and the runtime ingestion grant are
+Native gateway telemetry requires a gateway-owned component opt-in, followed by
+its exporter opt-in after Azure returns the DCR/endpoints. The shared workspaces
+remain in logging. Project telemetry and the runtime ingestion grant are
 separate. Use actual root outputs and Azure-returned metadata for IDs/endpoints,
 not placeholder text or constructed URLs. Obtain the project endpoint, alias
 model base URL, existing RAI policy ID and separately published image digest
@@ -120,10 +121,11 @@ URLs from resource names.
 
 1. **`infra/logging`** takes `location`, `resource_group_name`,
    `workspace_name`, `monitor_workspace_name`, and optionally `retention_days`.
-   Outputs `workspace_id` and `monitor_workspace_id`. To opt into native OTLP,
-   set `gateway_telemetry = { application_insights_name = "<name>" }`.
-   `gateway_otlp` can contain null values while Azure provisions its DCR and
-   endpoints; refresh and verify those service-returned values before use.
+   Owns only the shared Log Analytics and Azure Monitor workspaces and their
+   resource group. Outputs `workspace_id` and `monitor_workspace_id`; no gateway
+   component or OTLP metadata is created here. **Existing deployments must review
+   the [migration warning](docs/walkthrough.md#existing-gateway-telemetry-deployments)
+   before applying this root**, because its old component is no longer declared.
 2. **`infra/registry`** takes its own `location`, `resource_group_name`,
    `registry_name`, `sku`, and logging `workspace_id`. Pass `registry_id` and
    `login_server` to Foundry. It creates a registry in legacy RBAC mode;
@@ -157,9 +159,20 @@ URLs from resource names.
    See [routing limitations](docs/walkthrough.md#optional-alias-model-selection).
    An optional
    `gateway_sku` must be supported by the target service. If explicitly opting
-   into telemetry, set `telemetry` to the
-   fully populated logging `gateway_otlp` output; the gateway identity receives
-   a scoped DCR publisher grant. Payload capture remains off. Output
+   into telemetry, set `telemetry = { application_insights_name = "<name>",
+   workspace_id = "<logging workspace_id>",
+   monitor_workspace_id = "<logging monitor_workspace_id>",
+   exporter_enabled = false }`. This creates the native-OTLP Application Insights
+   component in the **gateway resource group and state**, linked to the shared
+   workspaces. Keep it configured on both passes. Its sensitive `gateway_otlp`
+   output can contain null fields until Azure provisions the DCR and endpoints.
+   Privately verify that the DCR ID and all three full signal URLs are populated;
+   refresh through a separately approved plan if needed. Then set
+   `telemetry.exporter_enabled = true` and review/apply the second gateway plan.
+   The exporter consumes the component's service-returned metadata directly;
+   no endpoint copying or reverse logging dependency is needed. The unchanged
+   gateway identity receives Monitoring Metrics Publisher scoped to that DCR.
+   Payload capture remains off. Output
    `gateway_principal_id`, `alias_id`, and `alias_name`. The gateway model sends
    the `supported_endpoints` module input as `supportedEndpoints`, defaulting to
    `["/openai/v1/responses"]`, and omits the separate `endpoints` API-mapping
@@ -206,6 +219,12 @@ URLs from resource names.
 
 The registry root creates the legacy-RBAC registry assumed by the Foundry root.
 Both project and runtime identities are distinct from the gateway identity.
+Foundry's separate workspace-based Application Insights component remains in
+the Foundry root/resource group. Moving gateway component ownership changes both
+its ARM ID and Terraform state ownership; it is **not a harmless refactor**.
+Existing deployments need a separately approved migration/cutover with possible
+telemetry interruption; do not apply the logging removal or simply set telemetry
+to null as a migration. See the [migration guidance](docs/walkthrough.md#existing-gateway-telemetry-deployments).
 No live deployment, backend initialization, model invocation or promotion is
 performed by these instructions automatically.
 
