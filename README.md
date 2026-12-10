@@ -6,6 +6,11 @@ registry, Foundry, gateway and hosted-agent state. No tools or MCP servers are
 configured. See the [walkthrough](docs/walkthrough.md) for request flow,
 telemetry queries, limitations and source links.
 
+See the [architecture diagram](docs/architecture/README.md) for the request,
+identity, image and optional telemetry paths, illustrated with official Azure
+icons. It distinguishes the five Terraform roots from the four declared
+resource groups; it is not proof of deployment or telemetry emission.
+
 The hosting framework's pinned transitive dependencies include MCP libraries;
 this example does not configure or use MCP.
 
