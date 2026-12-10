@@ -2,6 +2,26 @@ variable "alias_name" {
   type = string
 }
 
+variable "alias_backend_models" {
+  description = "Optional complete set of existing registered gateway models for the alias. Empty uses the model created by this root; otherwise include that model explicitly if desired."
+  type = list(object({
+    resource_id         = string
+    selector_model_name = optional(string)
+    priority            = optional(number, 0)
+    weight              = optional(number, 100)
+  }))
+  default  = []
+  nullable = false
+}
+
+variable "auto_model_selection" {
+  description = "Opt-in Balanced selection across at least two alias_backend_models with canonical selector names. Null retains priority-only routing."
+  type = object({
+    objective = string
+  })
+  default = null
+}
+
 variable "backend" {
   description = "Model deployment metadata remains Foundry-specific. Account and endpoint are used only for a Foundry provider."
   type = object({
@@ -72,14 +92,6 @@ variable "model_name" {
   type = string
 }
 
-variable "policy_limits" {
-  type = object({
-    requests_per_minute = number
-    tokens_per_minute   = number
-    monthly_cost_usd    = number
-  })
-}
-
 variable "resource_group_name" {
   type = string
 }
@@ -97,17 +109,14 @@ variable "tags" {
 }
 
 variable "telemetry" {
-  description = "Opt-in, service-returned native OTLP endpoints and ingestion DCR."
+  description = "Opt-in gateway-owned native-OTLP Application Insights linked to shared logging workspaces. Leave exporter_enabled false until Azure returns its DCR/endpoints; then enable with a separately reviewed plan."
   type = object({
-    data_collection_rule_id = string
-    endpoints = object({
-      logs    = string
-      metrics = string
-      traces  = string
-    })
+    application_insights_name = string
+    workspace_id              = string
+    monitor_workspace_id      = string
+    exporter_enabled          = optional(bool, false)
   })
-  default   = null
-  sensitive = true
+  default = null
 }
 
 variable "tenant_id" {

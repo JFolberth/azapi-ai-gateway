@@ -15,3 +15,14 @@ output "gateway_hostname" {
 output "gateway_principal_id" {
   value = module.gateway.principal_id
 }
+
+output "gateway_application_insights_id" {
+  description = "Optional gateway-owned Application Insights component in this root's resource group."
+  value       = var.telemetry == null ? null : module.gateway_application_insights[0].id
+}
+
+output "gateway_otlp" {
+  description = "Service-returned DCR and endpoints; verify all fields are populated before enabling the exporter. Keep private."
+  value       = var.telemetry == null ? null : module.gateway_application_insights[0].otlp
+  sensitive   = true
+}

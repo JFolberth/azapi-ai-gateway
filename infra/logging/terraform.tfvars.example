@@ -13,11 +13,7 @@ workspace_name         = "<REPLACE_LOG_ANALYTICS_WORKSPACE_NAME>"
 monitor_workspace_name = "<REPLACE_AZURE_MONITOR_WORKSPACE_NAME>"
 retention_days         = 30
 
-# Opt-in: null skips the native-OTLP Application Insights component.
-# Creating the component and ingesting telemetry can incur charges.
-gateway_telemetry = null
-# To opt in after approval, replace null with:
-# {
-#   application_insights_name = "<REPLACE_GATEWAY_APPLICATION_INSIGHTS_NAME>"
-# }
-# Pass the fully populated gateway_otlp output to gateway.telemetry.
+# Pass workspace_id and monitor_workspace_id to gateway.telemetry if opting in.
+# Gateway owns its Application Insights component in the gateway resource group.
+# Existing deployments require a separately approved resource/state migration;
+# do not apply removal of the old logging-owned component without that review.

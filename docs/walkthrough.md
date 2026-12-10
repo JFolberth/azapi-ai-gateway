@@ -10,12 +10,17 @@ Responses client and the configured gateway alias. It uses no tools.
 
 The **gateway identity** authenticates to the Foundry account and its model
 deployment. The alias points to a single registered backend model in this
-example. Gateway policies set per-identity request and token limits and an
-estimated monthly cost limit. These limits are not a guarantee of billed
-spend, availability or savings. This configuration does not enable automatic
-model selection, failover or retries. Supported models, APIs, regions, quota
-and policies must be checked for the target at deployment time. Use the actual
-gateway model base URL from the service, not a constructed hostname.
+example by default, using priority-only routing. Balanced automatic model
+selection can be enabled explicitly with multiple registered backend models.
+The alias configuration declares no request/token/cost policies, failure rules or retries.
+It provides no example-level rate limit or spending cap. Supported models,
+APIs, regions and quota must be checked for the target at deployment time.
+Use the actual gateway model base URL from the service, not a constructed hostname.
+
+The alias remains required as the stable routing name used by the hosted agent.
+Remove `policy_limits` from older private variable files. This source
+simplification does not remove policies already present on a deployed alias;
+verify live settings and review a separately approved deployment plan.
 
 A gateway can centralize aliasing, access control, policies and telemetry
 across clients. It also adds a service and operational dependency. Configured
@@ -23,6 +28,31 @@ policies, telemetry retention, authentication and networking need independent
 review. This example uses public network access and is not a private-network
 reference architecture. It does not assert latency, routing improvements,
 cross-resource correlation or cost reductions without measurements.
+
+## Optional alias model selection
+
+The root defaults to `auto_model_selection = null` and
+`alias_backend_models = []`: the alias links directly to the single model
+created by this root. An explicit backend list replaces that complete alias
+set; include the root-created model's actual gateway-model ARM ID if it should
+remain a candidate. Listing another backend does not create it.
+
+To opt in, set `auto_model_selection = { objective = "Balanced" }` and provide
+at least two registered gateway models with unique, nonempty canonical
+`selector_model_name` values in `alias_backend_models`. The alias emits the
+documented `autoModelSelection.objective`, each backend's `selectorModelName`,
+priority/weight, and `selectionOrder = ["autoModelSelection", "priority"]`.
+With the option disabled it omits selector fields and uses `["priority"]`.
+See the [gateway example](../infra/gateway/terraform.tfvars.example) and
+[official alias contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-alias-resources/create-or-update?view=rest-aigateway-2026-11-01).
+
+Meaningful load balancing or fallback requires multiple compatible backends;
+one model offers no alternative destination. Multiple models and selection
+order alone do not enable error-triggered failover: this example configures
+neither failure rules nor retries. Canonical selector support, model/API
+compatibility, routing choices and availability require service verification.
+No live automatic-selection behavior is established by these source settings.
+Alias policies remain removed.
 
 ## Provider selection boundary
 
@@ -70,10 +100,40 @@ The Foundry project connection and the runtime telemetry grant are separate
 opt-ins. A connection or role assignment alone does not establish that any
 particular event was emitted.
 
-The logging root creates a Log Analytics workspace and a distinct Azure Monitor
-workspace. The native OTLP component and its DCR/endpoints are optional; the
-service provisions some metadata asynchronously. The Foundry Application
-Insights resource is workspace-based. Gateway payload capture and host
+The logging root owns the centralized Log Analytics workspace (logs/traces) and
+distinct Azure Monitor workspace (metrics). The **gateway root owns its optional
+native-OTLP Application Insights component in the gateway resource group**, linked
+to those shared workspace IDs. The Foundry root still owns its separate
+workspace-based Application Insights component in the Foundry resource group;
+the project connection and runtime ingestion grant do not change.
+
+For a **new deployment**, deploy logging first and pass its `workspace_id` and
+`monitor_workspace_id` to the gateway root's `telemetry` object along with
+`application_insights_name`. Initially leave `exporter_enabled = false`.
+After an approved gateway apply, inspect the sensitive `gateway_otlp` output
+privately. Azure provisions the DCR and full logs/metrics/traces URLs
+asynchronously; if any are null, refresh with an approved plan and wait rather
+than guessing them. Only after every field is populated, set
+`telemetry.exporter_enabled = true` and separately review/apply the gateway plan.
+Leave the same component configuration present during both passes.
+
+The second pass grants **Monitoring Metrics Publisher** to the existing gateway
+identity on the returned DCR, then configures the same `OpenTelemetry` exporter
+with the returned signal URLs and `https://monitor.azure.com/` managed-identity
+audience. The endpoints are consumed directly from the component, not copied
+into variables or constructed from names. Resource counts depend only on the
+explicit input opt-ins, not on asynchronous metadata readiness. Logging never
+depends on gateway outputs, so there is no cross-root dependency cycle.
+See [native OTLP setup](https://learn.microsoft.com/azure/azure-monitor/containers/opentelemetry-protocol-ingestion)
+and [gateway Application Insights setup](https://ai.gateway.azure.com/docs/observability/application-insights).
+
+Resource placement is not a saved portal association. This example retains the
+`2026-11-01` **OpenTelemetry** exporter; moving the component into the gateway
+resource group does not make that exporter save an Application Insights
+association or guarantee a linked **Monitoring** dashboard. Query the actual
+destination workspaces to verify ingestion and correlation independently.
+
+Gateway payload capture and host
 message-content capture default to off; the agent requests `store=false` for
 model calls. The Responses host has its own storage behavior, which depends on
 invocation and hosting configuration and is not disabled by that setting.
@@ -81,6 +141,56 @@ Metadata, exceptions, IP addresses, dependencies and diagnostic logs
 can still be sensitive. Review sampling, retention, access, network egress,
 regional residency and actual service behavior; disabling capture is not a
 guarantee that all sensitive data is excluded.
+
+### Existing gateway telemetry deployments
+
+**Do not apply this source change as an ordinary root-by-root update.** Previously,
+`infra/logging` owned `module.gateway_application_insights[0]` in the logging
+resource group. That declaration is now in `infra/gateway`, with the gateway
+resource group as parent. An unreviewed logging plan can propose destroying the
+old component while a gateway plan proposes creating a different resource.
+Matching module addresses across separate states do not transfer ownership.
+The `exporter_enabled = false` first pass above is for new deployments: on an
+existing gateway it removes the current exporter and DCR grant from desired
+state. Do not use it as an unreviewed migration step.
+
+Changing the resource group changes the component's ARM ID. Neither Terraform
+address moves alone nor editing an input moves the Azure resource between groups
+and states. This repository performs **no move, import, state transfer,
+replacement or migration** automatically. Moving this native-OTLP component
+was rejected by Azure's non-mutating move preflight on
+2026-12-10: components using OpenTelemetry managed resources cannot currently be
+moved. This differs from generic Application Insights move support.
+Review [Azure resource move requirements and changed IDs](https://learn.microsoft.com/azure/azure-resource-manager/management/move-resource-group-and-subscription)
+and validate the actual service configuration rather than assuming generic
+support includes native OTLP.
+
+A separate, explicitly approved migration plan must review a new gateway-owned
+component, exporter cutover and old-component retirement. Review protected state
+backups/locking, both root plans, dependent DCR/DCE behavior, updated resource IDs,
+RBAC propagation, queries/alerts/access and rollback before any operation.
+Prefer retaining the old destination until a fresh approved request proves
+ingestion at the new destination; separately approve any retirement. An
+explicitly approved deletion-first deployment can instead apply a logging plan
+deleting only the old component, then create the gateway component, wait for
+its returned metadata and apply the scoped exporter/grant update. That order
+interrupts export and removes the old destination as a rollback option; do not
+assume telemetry produced during the gap will be replayed. It requires no manual
+Terraform state transfer: each root applies its own reviewed changes. Old
+workspace data is not automatically moved or relabeled under the new component
+ID; retain historical query scope and review retention. Allow for a telemetry
+gap during provisioning, endpoint changes, propagation or rollback, and possible
+overlapping resource/ingestion charges. Do not promise zero interruption.
+
+Private input changes are also required: remove logging's old `gateway_telemetry`
+only as part of that reviewed migration, and replace gateway's old `telemetry`
+object of `data_collection_rule_id`/`endpoints` with the component configuration
+shown in the [gateway example](../infra/gateway/terraform.tfvars.example).
+The sensitive `gateway_otlp` output now belongs to gateway, not logging.
+`telemetry = null` no longer means just disabling an exporter: it removes the
+gateway-owned component, grant and exporter from desired state. Keep shared
+workspaces and the separate Foundry component intact. This source-only change
+does not establish any live resource move, endpoint readiness or telemetry flow.
 
 In workspace-based Application Insights, `AppRequests` generally describes
 incoming operations, `AppDependencies` outgoing calls, `AppTraces` application

@@ -12,6 +12,29 @@ resource_group_name = "rg-ai-gateway-gateway-dev"
 gateway_name        = "<REPLACE_GLOBALLY_UNIQUE_GATEWAY_NAME>"
 model_name          = "gpt-5-mini"
 alias_name          = "agent-model"
+
+# Default: alias points to this root's single registered model. No policies.
+auto_model_selection = null
+alias_backend_models = []
+# Opt-in: replace the two values above, after registering compatible models.
+# auto_model_selection = { objective = "Balanced" }
+# alias_backend_models = [
+#   {
+#     resource_id         = "<PASTE_FIRST_REGISTERED_GATEWAY_MODEL_ARM_ID>"
+#     selector_model_name = "<VERIFIED_FIRST_CANONICAL_SELECTOR_MODEL_NAME>"
+#     priority            = 0
+#     weight              = 100
+#   },
+#   {
+#     resource_id         = "<PASTE_SECOND_REGISTERED_GATEWAY_MODEL_ARM_ID>"
+#     selector_model_name = "<VERIFIED_SECOND_CANONICAL_SELECTOR_MODEL_NAME>"
+#     priority            = 0
+#     weight              = 100
+#   }
+# ]
+# This is the COMPLETE alias backend set; include this root's registered model
+# explicitly if wanted. It does not create another model or enable retries.
+
 # Leave null unless an explicit SKU is reviewed against the current service.
 gateway_sku = null
 
@@ -48,24 +71,23 @@ backend = {
 # supply custom_provider.headers privately (for example an api-key header);
 # never put credentials here. Sensitive values still persist in state/plans.
 
-# Estimated policy limits, not a hard billing cap or tested enforcement promise.
-policy_limits = {
-  requests_per_minute = 10
-  tokens_per_minute   = 10000
-  monthly_cost_usd    = 10
-}
-
-# Opt-in: null skips the gateway exporter and its DCR ingestion grant.
-# To enable, replace null with the complete logging.gateway_otlp output only
-# after its service-returned DCR/endpoints are populated and reviewed.
+# Opt-in: null skips the gateway-owned native-OTLP Application Insights
+# component, exporter and DCR ingestion grant. Creation/ingestion incur charges.
+# After approval, replace null with the object below (no duplicate assignment).
+# First keep exporter_enabled false, create the component, and privately inspect
+# gateway.gateway_otlp. Refresh via an approved plan if metadata is incomplete.
+# Only after its DCR and all three full signal URLs are populated, set
+# exporter_enabled true and review/apply the second gateway plan.
+# Endpoints/DCR are wired directly from the component, never copied or inferred.
 telemetry = null
 # {
-#   data_collection_rule_id = "<PASTE_GATEWAY_OTLP_DCR_ARM_ID>"
-#   endpoints = {
-#     logs    = "<PASTE_GATEWAY_OTLP_LOGS_ENDPOINT>"
-#     metrics = "<PASTE_GATEWAY_OTLP_METRICS_ENDPOINT>"
-#     traces  = "<PASTE_GATEWAY_OTLP_TRACES_ENDPOINT>"
-#   }
+#   application_insights_name = "<REPLACE_GATEWAY_APPLICATION_INSIGHTS_NAME>"
+#   workspace_id              = "<PASTE_LOGGING_WORKSPACE_ARM_ID>"
+#   monitor_workspace_id      = "<PASTE_LOGGING_MONITOR_WORKSPACE_ARM_ID>"
+#   exporter_enabled          = false
 # }
+# Existing deployments: this replaces the old telemetry input shape and logging
+# component ownership. Read docs/walkthrough.md before any apply/state changes;
+# an unreviewed logging apply can destroy the old destination and interrupt export.
 # Payload capture stays off. Return gateway_principal_id to Foundry, then pass
 # alias_id/alias_name and the reviewed alias base URL to the hosted-agent root.

@@ -1,11 +1,3 @@
-variable "gateway_telemetry" {
-  description = "Explicit opt-in to a gateway Application Insights component with native OTLP."
-  type = object({
-    application_insights_name = string
-  })
-  default = null
-}
-
 variable "location" {
   type = string
 }
