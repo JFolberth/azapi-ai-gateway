@@ -157,18 +157,26 @@ state. Do not use it as an unreviewed migration step.
 Changing the resource group changes the component's ARM ID. Neither Terraform
 address moves alone nor editing an input moves the Azure resource between groups
 and states. This repository performs **no move, import, state transfer,
-replacement or migration** automatically. A supported Azure move of this
-native-OTLP component and its service-managed dependencies has not been verified.
+replacement or migration** automatically. Moving this native-OTLP component
+was rejected by Azure's non-mutating move preflight on
+2026-12-10: components using OpenTelemetry managed resources cannot currently be
+moved. This differs from generic Application Insights move support.
 Review [Azure resource move requirements and changed IDs](https://learn.microsoft.com/azure/azure-resource-manager/management/move-resource-group-and-subscription)
-before choosing that approach; do not assume generated DCRs/endpoints survive.
+and validate the actual service configuration rather than assuming generic
+support includes native OTLP.
 
-A separate, explicitly approved migration plan must choose a verified supported
-Azure move plus coordinated Terraform ownership reconciliation, or a new
-gateway-owned component and staged exporter cutover. Review protected state
+A separate, explicitly approved migration plan must review a new gateway-owned
+component, exporter cutover and old-component retirement. Review protected state
 backups/locking, both root plans, dependent DCR/DCE behavior, updated resource IDs,
 RBAC propagation, queries/alerts/access and rollback before any operation.
-Keep the old destination until a fresh approved request proves ingestion at the
-new destination and any intentional retirement is separately approved. Old
+Prefer retaining the old destination until a fresh approved request proves
+ingestion at the new destination; separately approve any retirement. An
+explicitly approved deletion-first deployment can instead apply a logging plan
+deleting only the old component, then create the gateway component, wait for
+its returned metadata and apply the scoped exporter/grant update. That order
+interrupts export and removes the old destination as a rollback option; do not
+assume telemetry produced during the gap will be replayed. It requires no manual
+Terraform state transfer: each root applies its own reviewed changes. Old
 workspace data is not automatically moved or relabeled under the new component
 ID; retain historical query scope and review retention. Allow for a telemetry
 gap during provisioning, endpoint changes, propagation or rollback, and possible
