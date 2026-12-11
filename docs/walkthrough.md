@@ -80,13 +80,44 @@ resource/state and downstream model/alias plan require separate review and
 deployment approval, not an automatic migration.
 
 Only the provider registration is generalized. The root's `backend` still
-requires the model deployment ARM ID and dated version accepted by the
+requires the model deployment ARM ID, explicit provider-side model name and
+dated version accepted by the
 Foundry-specific model module; for Custom, omit its account and endpoint fields.
 The other roots still provision a Foundry project/hosted agent and grant
 Foundry-specific roles. They do not authenticate an arbitrary Custom backend.
 This provider registration does not establish live Custom routing, API
 compatibility or data-handling guarantees. The ordinary Foundry deployment and
 the model's supportedEndpoints-only configuration are preserved.
+
+### Deployment name, model name and gateway name
+
+These are separate inputs, even when the example uses `gpt-5-mini` for all three:
+
+- Foundry `model.deployment_name` names the Azure deployment resource and becomes
+  the last segment of gateway `backend.deployment_id` (`deployment.resourceId`).
+- Foundry `model.name` selects the provider-side model. The `gateway_backend`
+  output passes it as gateway `backend.model_name`, then the
+  `ai-gateway-model` module's required `model_name` input sets
+  `deployment.modelName` explicitly.
+- The gateway root's existing `model_name` still names the registered gateway
+  resource/display name (the module's `name` input); it does not select the
+  upstream model. The agent continues to invoke the separate alias name.
+
+For example, `/deployments/primary-responses` can deploy provider model
+`gpt-5-mini` while the gateway registers it as `primary-model`. The gateway
+request must keep that full deployment ARM ID and send
+`deployment.modelName = "gpt-5-mini"`, not `"primary-responses"` or `"primary-model"`.
+See the [model REST contract](https://learn.microsoft.com/rest/api/aigateway/ai-gateway-model-resources/create-or-update?view=rest-aigateway-2026-11-01).
+The supportedEndpoints-only request shape is otherwise unchanged.
+
+**Input change:** direct module callers must supply `model_name`; older private
+gateway `backend` objects must add `model_name` for either provider kind.
+Use Foundry's configured `model.name` or its updated `gateway_backend` handoff,
+not the deployment name. Saved Foundry outputs will not gain this field until
+their output change is applied in a separately reviewed deployment. The existing
+deployment/model names currently match, so supplying the same actual model name
+does not intentionally change the deployed payload. This source correction is
+not evidence of an Azure update or of live routing with differing names.
 
 ## Terraform calls and telemetry
 

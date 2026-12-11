@@ -23,11 +23,12 @@ variable "auto_model_selection" {
 }
 
 variable "backend" {
-  description = "Model deployment metadata remains Foundry-specific. Account and endpoint are used only for a Foundry provider."
+  description = "Foundry-specific deployment metadata: model_name is the provider-side model, independent of deployment_id's final segment and this root's model_name. Account/endpoint are Foundry-only."
   type = object({
     account_id    = optional(string)
     endpoint      = optional(string)
     deployment_id = string
+    model_name    = string
     model_version = string
   })
   nullable = false
@@ -89,7 +90,8 @@ variable "location" {
 }
 
 variable "model_name" {
-  type = string
+  type        = string
+  description = "Gateway backend-model resource/display name; backend.model_name separately identifies the provider-side model."
 }
 
 variable "resource_group_name" {

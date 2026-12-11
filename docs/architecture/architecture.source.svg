@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1530" viewBox="0 0 2000 1530" role="img" aria-labelledby="title description">
+  <title id="title">Azure AI Gateway: model-only Foundry hosted agent</title>
+  <desc id="description">Source architecture with four resource groups and five independent Terraform roots. An immutable ACR image is pulled using the Foundry project identity. A separate hosted runtime identity invokes a required gateway alias, registered model and Foundry provider, which authenticates to the Foundry deployment. Optional native OTLP export uses service-returned DCR and signal endpoints, storing logs and traces in Log Analytics and metrics in an Azure Monitor workspace. Separate optional Foundry project and runtime telemetry targets Foundry Application Insights. No separate hosted-agent resource group is declared.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #182b44; }
+      .title { font-size: 38px; font-weight: 700; }
+      .subtitle { font-size: 21px; fill: #4a6078; }
+      .group { fill: #f3f7fc; stroke: #b6c8dd; stroke-width: 2; }
+      .group-title { font-size: 23px; font-weight: 700; }
+      .root { font-size: 18px; fill: #526882; }
+      .card { fill: white; stroke: #c4d2e3; stroke-width: 1.5; }
+      .optional { fill: #fcfaff; stroke: #9272bb; stroke-width: 1.8; stroke-dasharray: 8 5; }
+      .heading { font-size: 22px; font-weight: 650; }
+      .body { font-size: 19px; }
+      .small { font-size: 17px; fill: #526882; }
+      .label { font-size: 18px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; }
+      .request { fill: none; stroke: #0876c9; stroke-width: 4; marker-end: url(#blue); }
+      .image-flow { fill: none; stroke: #ad631c; stroke-width: 3; marker-end: url(#amber); }
+      .telemetry { fill: none; stroke: #8051b0; stroke-width: 3; stroke-dasharray: 9 6; marker-end: url(#purple); }
+      .config { fill: none; stroke: #6d8199; stroke-width: 2; stroke-dasharray: 3 6; marker-end: url(#gray); }
+    </style>
+    <marker id="blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#0876c9"/></marker>
+    <marker id="amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#ad631c"/></marker>
+    <marker id="purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#8051b0"/></marker>
+    <marker id="gray" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#6d8199"/></marker>
+  </defs>
+  <rect width="2000" height="1530" fill="#fff"/>
+  <rect width="2000" height="12" fill="#0876c9"/>
+  <text x="50" y="69" class="title">Azure AI Gateway</text>
+  <text x="50" y="107" class="subtitle">Model-only Foundry hosted agent | Source architecture, not proof of deployment or telemetry</text>
+  <rect x="1550" y="38" width="400" height="49" rx="24" fill="#eaf3fc"/>
+  <text x="1750" y="70" text-anchor="middle" class="body">5 roots / 4 declared resource groups</text>
+
+  <!-- Resource groups are ownership boundaries, not private networks. -->
+  <rect x="50" y="170" width="440" height="290" rx="16" class="group"/>
+  <text x="75" y="209" class="group-title">Registry resource group</text>
+  <text x="75" y="239" class="root">infra/registry</text>
+  <rect x="75" y="266" width="390" height="125" rx="12" class="card"/>
+  <image href="icons/registry.svg" x="96" y="296" width="60" height="60"/>
+  <text x="177" y="309" class="heading">Container Registry</text>
+  <text x="177" y="339" class="body">Immutable agent image</text>
+  <text x="177" y="366" class="small">Legacy RBAC / @sha256 digest</text>
+  <path d="M420 151V266" class="image-flow"/>
+  <text x="75" y="153" class="label">Approved build + push</text>
+  <text x="75" y="427" class="small">Build/push is separate from Terraform.</text>
+
+  <rect x="550" y="170" width="830" height="780" rx="16" class="group"/>
+  <text x="575" y="209" class="group-title">Gateway resource group</text>
+  <text x="575" y="239" class="root">infra/gateway | workspace: default</text>
+  <rect x="580" y="270" width="770" height="150" rx="12" class="card"/>
+  <image href="icons/gateway.svg" x="602" y="300" width="70" height="70"/>
+  <text x="695" y="311" class="heading">AI Gateway</text>
+  <text x="695" y="343" class="body">Gateway managed identity</text>
+  <text x="695" y="373" class="small">Foundry User + Cognitive Services OpenAI User on account</text>
+  <text x="695" y="400" class="small">OpenTelemetry exporter: opt-in / payload capture off</text>
+
+  <text x="580" y="478" class="small">Invocation route (logical resources, not separate compute hops)</text>
+  <rect x="580" y="510" width="220" height="140" rx="12" class="card"/>
+  <text x="601" y="550" class="heading">Required alias</text>
+  <text x="601" y="581" class="body">Stable model name</text>
+  <text x="601" y="613" class="small">Priority-only default</text>
+  <rect x="850" y="510" width="205" height="140" rx="12" class="card"/>
+  <text x="870" y="550" class="heading">Gateway model</text>
+  <text x="870" y="581" class="body">Deployment ARM ID</text>
+  <text x="870" y="613" class="small">Responses endpoint</text>
+  <rect x="1105" y="510" width="245" height="140" rx="12" class="card"/>
+  <text x="1124" y="550" class="heading">Model provider</text>
+  <text x="1124" y="581" class="body">Foundry (default)</text>
+  <text x="1124" y="613" class="small">Gateway MI to backend</text>
+  <path d="M800 580H850" class="request"/>
+  <path d="M1055 580H1105" class="request"/>
+
+  <rect x="580" y="757" width="335" height="150" rx="12" class="optional"/>
+  <image href="icons/insights.svg" x="598" y="781" width="52" height="52"/>
+  <text x="665" y="792" class="heading">Application Insights</text>
+  <text x="665" y="822" class="body">Gateway-owned</text>
+  <text x="600" y="858" class="small">Native OTLP / optional component</text>
+  <text x="600" y="884" class="small">Linked to both shared workspaces</text>
+  <rect x="1000" y="757" width="350" height="150" rx="12" class="optional"/>
+  <image href="icons/dcr.svg" x="1018" y="780" width="50" height="50"/>
+  <text x="1083" y="792" class="heading">OTLP ingestion</text>
+  <text x="1083" y="822" class="body">DCR + signal URLs</text>
+  <text x="1020" y="858" class="small">Service-returned; never constructed</text>
+  <text x="1020" y="884" class="small">Service-managed placement</text>
+  <path d="M915 829H1000" class="config"/>
+  <text x="932" y="811" class="small">returns</text>
+  <path d="M1175 420V469H1362V735H1330V757" class="telemetry"/>
+  <text x="862" y="697" class="label">Exporter uses returned endpoints</text>
+  <text x="862" y="725" class="small">Gateway MI: Monitoring Metrics Publisher on DCR</text>
+
+  <rect x="1440" y="170" width="510" height="780" rx="16" class="group"/>
+  <text x="1465" y="209" class="group-title">Foundry resource group</text>
+  <text x="1465" y="239" class="root">infra/foundry</text>
+  <rect x="1465" y="270" width="460" height="95" rx="12" class="card"/>
+  <image href="icons/foundry.svg" x="1483" y="289" width="55" height="55"/>
+  <text x="1558" y="308" class="heading">Microsoft Foundry account</text>
+  <text x="1558" y="338" class="small">Backend identity / inference scope</text>
+  <rect x="1465" y="387" width="460" height="99" rx="12" class="card"/>
+  <image href="icons/project.svg" x="1483" y="408" width="55" height="55"/>
+  <text x="1558" y="425" class="heading">Foundry project</text>
+  <text x="1558" y="457" class="small">Project MI / ACR pull connection</text>
+  <rect x="1465" y="510" width="460" height="140" rx="12" class="card"/>
+  <image href="icons/models.svg" x="1483" y="543" width="60" height="60"/>
+  <text x="1563" y="550" class="heading">Model deployment</text>
+  <text x="1563" y="581" class="body">Selected Foundry model</text>
+  <text x="1563" y="613" class="small">Model / version / quota reviewed</text>
+  <path d="M1350 580H1465" class="request"/>
+  <text x="1386" y="562" class="label">MI</text>
+  <rect x="1465" y="757" width="460" height="150" rx="12" class="card"/>
+  <image href="icons/insights.svg" x="1483" y="783" width="55" height="55"/>
+  <text x="1558" y="793" class="heading">Application Insights</text>
+  <text x="1558" y="824" class="body">Foundry-owned / workspace-based</text>
+  <text x="1485" y="859" class="small">Optional project connection / ProjectManagedIdentity</text>
+  <text x="1485" y="884" class="small">Separate optional runtime ingestion grant</text>
+  <path d="M1925 436H1937V735H1695V757" class="telemetry"/>
+  <text x="1490" y="697" class="label">Project telemetry connection (opt-in)</text>
+  <text x="1490" y="725" class="small">Project MI: Monitoring Metrics Publisher on component</text>
+
+  <!-- Hosted-agent is a state boundary, not a fifth declared resource group. -->
+  <rect x="50" y="510" width="440" height="440" rx="16" fill="#f3faf9" stroke="#57a39a" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="75" y="551" class="group-title">Hosted-agent state boundary</text>
+  <text x="75" y="581" class="root">infra/hosted-agent | Foundry data plane</text>
+  <rect x="75" y="614" width="390" height="140" rx="12" class="card"/>
+  <image href="icons/agent.svg" x="93" y="645" width="60" height="60"/>
+  <text x="174" y="653" class="heading">Hosted agent runtime</text>
+  <text x="174" y="684" class="body">Python MAF / Responses host</text>
+  <text x="174" y="716" class="small">Container image by digest / no tools</text>
+  <rect x="75" y="801" width="390" height="103" rx="12" class="card"/>
+  <image href="icons/identity.svg" x="93" y="824" width="50" height="50"/>
+  <text x="161" y="839" class="heading">Runtime managed identity</text>
+  <text x="161" y="871" class="small">Platform-created / not the project MI</text>
+  <path d="M270 801V754" class="config"/>
+  <text x="75" y="932" class="small">Belongs to project; no separate RG declared.</text>
+  <path d="M440 391H475V600H270V614" class="image-flow"/>
+  <text x="69" y="481" class="label">Image pull: project MI / AcrPull on ACR</text>
+  <path d="M465 671H520V580H580" class="request"/>
+  <text x="64" y="779" class="small">Runtime MI: AI Gateway User on alias</text>
+  <text x="505" y="496" class="label">POST /responses</text>
+
+  <rect x="550" y="1020" width="1400" height="245" rx="16" class="group"/>
+  <text x="575" y="1060" class="group-title">Shared logging resource group</text>
+  <text x="575" y="1090" class="root">infra/logging | No dependency on gateway outputs</text>
+  <rect x="580" y="1120" width="620" height="115" rx="12" class="card"/>
+  <image href="icons/logs.svg" x="603" y="1147" width="60" height="60"/>
+  <text x="685" y="1161" class="heading">Log Analytics workspace</text>
+  <text x="685" y="1194" class="body">Gateway logs/traces + Foundry app telemetry</text>
+  <rect x="1300" y="1120" width="625" height="115" rx="12" class="card"/>
+  <image href="icons/monitor.svg" x="1324" y="1147" width="60" height="60"/>
+  <text x="1405" y="1161" class="heading">Azure Monitor workspace</text>
+  <text x="1405" y="1194" class="body">Gateway OTLP metrics</text>
+  <path d="M1090 907V981H1045V1120" class="telemetry"/>
+  <text x="1062" y="1005" class="label">Logs + traces</text>
+  <path d="M1250 907V981H1405V1120" class="telemetry"/>
+  <text x="1418" y="1005" class="label">Metrics</text>
+  <path d="M1695 907V960H1218V1104H1150V1120" class="telemetry"/>
+  <text x="1580" y="987" class="label">App telemetry</text>
+  <path d="M75 703H30V1005H510V970H1420V832H1465" class="telemetry"/>
+  <rect x="68" y="1032" width="430" height="155" rx="12" fill="#faf6ff"/>
+  <text x="88" y="1063" class="heading">Runtime telemetry (opt-in)</text>
+  <text x="88" y="1095" class="body">Foundry-side App Insights destination</text>
+  <text x="88" y="1125" class="small">Only where configured and emitting.</text>
+  <text x="88" y="1155" class="small">Runtime MI: Metrics Publisher on component</text>
+  <text x="68" y="1223" class="small">ACR diagnostics also target Log Analytics.</text>
+
+  <line x1="50" y1="1300" x2="1950" y2="1300" stroke="#d7e1ed"/>
+  <path d="M55 1335H115" class="request"/><text x="135" y="1342" class="body">Model request + MI/RBAC</text>
+  <path d="M480 1335H540" class="image-flow"/><text x="560" y="1342" class="body">Image lifecycle</text>
+  <path d="M830 1335H890" class="telemetry"/><text x="910" y="1342" class="body">Optional telemetry</text>
+  <path d="M1230 1335H1290" class="config"/><text x="1310" y="1342" class="body">Configuration / identity</text>
+  <text x="55" y="1384" class="body">Boundaries show ownership/state, not network isolation. Public access example; independent remote-state key per root.</text>
+  <text x="55" y="1416" class="body">Optional telemetry paths default off. No saved gateway Portal App Insights dashboard association is established by this exporter.</text>
+  <text x="55" y="1448" class="body">Payload/message capture off; model store=false is not a guarantee of no host storage. No CI deployment or Custom backend depicted.</text>
+  <text x="55" y="1494" class="small">Official Microsoft Azure Architecture Icons (V25) / learn.microsoft.com/azure/architecture/icons/ | Source and caveats: docs/architecture/README.md</text>
+</svg>

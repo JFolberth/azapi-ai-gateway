@@ -6,6 +6,11 @@ registry, Foundry, gateway and hosted-agent state. No tools or MCP servers are
 configured. See the [walkthrough](docs/walkthrough.md) for request flow,
 telemetry queries, limitations and source links.
 
+See the [architecture diagram](docs/architecture/README.md) for the request,
+identity, image and optional telemetry paths, illustrated with official Azure
+icons. It distinguishes the five Terraform roots from the four declared
+resource groups; it is not proof of deployment or telemetry emission.
+
 The hosting framework's pinned transitive dependencies include MCP libraries;
 this example does not configure or use MCP.
 
@@ -138,7 +143,8 @@ URLs from resource names.
    project `AcrPull` grant. The gateway identity does not yet exist: leave
    `gateway_principal_id` unset initially. Project telemetry is separately
    opted in with `project_telemetry_enabled`; its connection stores sensitive
-   metadata in state. Output `gateway_backend` is the gateway input.
+   metadata in state. Output `gateway_backend` is the gateway input, including
+   `model_name` from Foundry's `model.name`, not its `model.deployment_name`.
    If the approved deployment identity lacks Foundry data-plane access, supply
    `deployment_principal = { id = "<object-id>", type = "User" }` (or
    `"ServicePrincipal"`). This optional assignment grants Foundry User only on
@@ -147,6 +153,12 @@ URLs from resource names.
    avoid concurrent-write conflicts on the parent account.
 4. **`infra/gateway`** takes `location`, `resource_group_name`, `gateway_name`,
    `backend` from Foundry's `gateway_backend`, `model_name`, and `alias_name`.
+   The root `model_name` names the gateway resource; required
+   `backend.model_name` identifies the provider-side model. They are distinct
+   from the Azure deployment resource name at the end of `backend.deployment_id`.
+   Older private backend objects must add `model_name` explicitly; a refreshed
+   Foundry handoff includes it. Review/apply the Foundry output update only as
+   part of a separately approved deployment, or use its configured `model.name`.
    The alias defaults to that registered model with priority-only routing.
    Optional `auto_model_selection = { objective = "Balanced" }` enables
    selection across a complete `alias_backend_models` list of at least two
@@ -238,8 +250,9 @@ by Docker builds.
 ## Foundry or Custom model provider
 
 The gateway root exposes `provider_type` (`"Foundry"` by default) and
-`provider_name` (`"foundry-provider"` by default). Existing `backend` objects
-from Foundry remain compatible: the provider sends only `foundry`, including
+`provider_name` (`"foundry-provider"` by default). The refreshed Foundry
+`gateway_backend` includes the required provider-side `model_name`; older
+handoffs must add that field explicitly. The provider sends only `foundry`, including
 the account resource ID and service-returned endpoint, with the same gateway
 managed-identity audience `https://cognitiveservices.azure.com/`.
 
@@ -255,6 +268,7 @@ custom_provider = {
 }
 backend = {
   deployment_id = "<PASTE_COMPATIBLE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
+  model_name    = "gpt-5-mini"
   model_version = "2025-08-07"
 }
 ```

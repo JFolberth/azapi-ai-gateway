@@ -10,7 +10,7 @@ tags = {
 
 resource_group_name = "rg-ai-gateway-gateway-dev"
 gateway_name        = "<REPLACE_GLOBALLY_UNIQUE_GATEWAY_NAME>"
-model_name          = "gpt-5-mini"
+model_name          = "gpt-5-mini" # Gateway resource name, not backend.model_name.
 alias_name          = "agent-model"
 
 # Default: alias points to this root's single registered model. No policies.
@@ -46,17 +46,20 @@ custom_provider = null
 
 # Replace this entire object with foundry.gateway_backend.
 # The endpoint must be returned by Azure, not inferred from account/region.
+# model_name is REQUIRED: use Foundry model.name, even if the deployment ARM ID
+# ends with a different deployment name such as /deployments/primary-responses.
 backend = {
   account_id    = "<PASTE_FOUNDRY_ACCOUNT_ARM_ID>"
   endpoint      = "<PASTE_FOUNDRY_BACKEND_ENDPOINT>"
   deployment_id = "<PASTE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
+  model_name    = "gpt-5-mini"
   model_version = "2025-08-07"
 }
 
 # Custom alternative: REPLACE the provider settings and backend above, do not
 # append duplicate assignments. Confirm the URL and backend API compatibility.
 # This root's model still requires a Cognitive Services deployment ARM ID and
-# dated model version; other roots/Foundry RBAC are not provider-agnostic.
+# provider-side model name and dated version; other roots/RBAC stay Foundry-specific.
 # provider_type = "Custom"
 # provider_name = "custom-provider"
 # custom_provider = {
@@ -65,6 +68,7 @@ backend = {
 # }
 # backend = {
 #   deployment_id = "<PASTE_COMPATIBLE_FOUNDRY_MODEL_DEPLOYMENT_ARM_ID>"
+#   model_name    = "gpt-5-mini"
 #   model_version = "2025-08-07"
 # }
 # Omit backend.account_id/endpoint for Custom. For header authentication,

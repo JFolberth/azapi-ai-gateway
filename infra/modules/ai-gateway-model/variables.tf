@@ -8,6 +8,16 @@ variable "deployment_id" {
   }
 }
 
+variable "model_name" {
+  type        = string
+  description = "Provider-side model name, not the deployment ARM ID's final segment or this gateway resource's name."
+  nullable    = false
+  validation {
+    condition     = length(trimspace(var.model_name)) > 0 && var.model_name == trimspace(var.model_name)
+    error_message = "Supply the explicit provider-side model name without surrounding whitespace."
+  }
+}
+
 variable "model_version" {
   type        = string
   description = "Version actually deployed in the upstream Foundry account."

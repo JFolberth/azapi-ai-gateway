@@ -32,6 +32,7 @@ module "model" {
   name          = var.model_name
   provider_id   = module.provider.id
   deployment_id = var.backend.deployment_id
+  model_name    = var.backend.model_name
   model_version = var.backend.model_version
 }
 
