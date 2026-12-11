@@ -9,7 +9,7 @@ resource "azapi_resource" "this" {
       supportedEndpoints = sort(tolist(var.supported_endpoints))
       deployment = {
         resourceId   = var.deployment_id
-        modelName    = reverse(split("/", var.deployment_id))[0]
+        modelName    = var.model_name
         modelVersion = var.model_version
       }
     }

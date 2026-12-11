@@ -25,6 +25,8 @@ registry = {
 
 # Illustrative GlobalStandard deployment; verify region, quota and cost first.
 # GlobalStandard processing is not guaranteed to stay in the selected region.
+# deployment_name names the Azure resource (it could be "primary-responses");
+# name is the provider-side model, passed separately as gateway_backend.model_name.
 model = {
   deployment_name = "gpt-5-mini"
   name            = "gpt-5-mini"

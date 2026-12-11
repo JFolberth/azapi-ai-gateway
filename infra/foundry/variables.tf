@@ -26,6 +26,7 @@ variable "location" {
 }
 
 variable "model" {
+  description = "deployment_name names the Azure deployment resource; name selects its provider-side model. These may differ."
   type = object({
     deployment_name = string
     name            = string
