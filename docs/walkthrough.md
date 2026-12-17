@@ -6,7 +6,8 @@ The registry holds an immutable agent image. Foundry's **project identity**
 pulls it; the platform-created **agent runtime identity** calls the gateway
 using an Entra token scoped to `https://ai.gateway.azure.com/.default`.
 The runtime is a Responses host using Microsoft Agent Framework, an OpenAI
-Responses client and the configured gateway alias. It uses no tools.
+Responses client and the configured gateway alias. It also connects to the
+separate service-returned gateway MCP endpoint for Microsoft Learn.
 
 The **gateway identity** authenticates to the Foundry account and its model
 deployment. The alias points to a single registered backend model in this
@@ -28,6 +29,126 @@ policies, telemetry retention, authentication and networking need independent
 review. This example uses public network access and is not a private-network
 reference architecture. It does not assert latency, routing improvements,
 cross-resource correlation or cost reductions without measurements.
+
+## Microsoft Learn MCP
+
+The gateway root supports zero or more tool servers in `workspaces/default`,
+each with one or more MCP endpoints and explicitly supplied allow and block
+lists. The `ai-gateway-tool-server-mcp` module currently supports
+unauthenticated Streamable HTTP MCP backends only; it does not configure
+OpenAPI backends or upstream authentication. The
+[gateway example](../infra/gateway/terraform.tfvars.example)
+configures a Learn server with the public
+[Microsoft Learn MCP endpoint](https://learn.microsoft.com/training/support/mcp-developer-reference)
+as a Streamable HTTP backend, namespace `learn`, no upstream credentials and
+`failClosed`. Its complete endpoint array is Terraform-owned: review any
+existing server and its policies before applying, because a PUT can overwrite
+independent changes. No Foundry connection or API key is created.
+
+The example's allow list publishes only `learn_microsoft_docs_search` and
+`learn_microsoft_docs_fetch`; the block list names
+`learn_microsoft_code_sample_search`. Gateway patterns match names including
+the namespace. An unlisted tool is hidden and cannot be called. An allowed
+tool also on the block list stays discoverable but calls are rejected; blocking
+takes precedence. In the normal configuration the allow list already hides
+the code-sample tool, so the block rule is defense in depth, not independent
+proof of blocking. See the [tool-controls lab](https://github.com/Azure/aigateway/blob/main/labs/05-mcp-tool-controls/README.md).
+
+`tool_servers` defaults to an empty map: set the `learn` entry explicitly when
+using this hosted agent. For an existing deployment, preserve that entry when
+upgrading from `learn_tool_server_name`; the moved block maps the former module
+address to `module.tool_server["learn"]`. If the old resource used a different
+name, the map key and moved block must be adapted to preserve it; review any
+state move separately. Removing an existing entry plans destruction. Review
+state moves and all changes before any apply.
+The `tool_servers` output exposes every server's ID and service-returned
+endpoints privately; the legacy Learn outputs select the `learn` map key.
+Additional servers are provisioned only; the hosted agent still uses Learn
+search and fetch and is not automatically configured for other servers.
+
+Privately inspect `learn_tool_server_endpoints` after an approved gateway
+deployment and pass the complete service-returned MCP URL and
+`learn_tool_server_id` as `gateway_tool_server` to the hosted-agent root.
+If Azure has not populated an endpoint, inspect the service response privately
+and wait or refresh using an approved plan; do not construct one from the model
+URL. The runtime validates HTTPS, same origin and the expected MCP path; it
+does not follow redirects or connect directly to Learn. Its managed identity
+gets **AI Gateway Tools User** scoped to the tool-server ARM ID, separately
+from its model-alias role. Confirm this scope is accepted and allow for RBAC
+propagation; do not silently widen it. Existing deployments need a reviewed
+gateway plan, new image publication and hosted-agent version update; Terraform
+state roots and image publication remain separate.
+
+The agent obtains a gateway token for each MCP HTTP request (the credential
+provider may cache it until refresh is needed), limits discovery
+locally to the two documented tools, and aborts explicitly on tool failure.
+Each agent run requires the MCP tool catalog; if discovery fails or either
+required tool is missing, the run fails rather than falling back, including
+for questions unrelated to Microsoft documentation.
+The host maps these failures to a sanitized MCP-specific response using the
+pinned hosting adapter's failure hook; review that hook when upgrading it.
+The gateway is the enforcement boundary, not the agent instructions. Ask a
+non-sensitive question such as “Find and summarize the Microsoft Learn page
+about Azure Storage accounts and cite the source.” Learn receives search
+queries and fetch requests. Fetched content and tool descriptions are
+untrusted, can contain prompt injection, and citations do not establish
+correctness. Never include secrets or private prompt details in searches.
+Payload capture and sensitive-content capture remain off; telemetry metadata
+and state may still be sensitive.
+
+**Live proof requires separate approval** for the target, remote state and
+plans, RBAC, deployment, image push, agent publication and paid inference.
+After approval, verify `initialize`, `tools/list` and successful `tools/call`
+for search and fetch through the gateway, plus an unlisted call and an
+unauthorized caller. Verify the hosted response and citations and check that
+an unavailable route fails explicitly without bypass. To independently show
+block precedence, use a separately approved isolated server/configuration
+where the code-sample tool is both allowed and blocked: confirm discovery
+shows it but invocation fails; compare an unlisted tool. Do not leave the
+test configuration active without approval.
+
+### Prompt-based checks
+
+After the hosted agent is serving the version with the Learn endpoint, use
+synthetic, non-sensitive prompts. Model inference, gateway requests, hosting,
+and telemetry can incur charges.
+
+1. **Search and fetch:** "Search Microsoft Learn for Azure Storage accounts,
+   fetch the most relevant article, and summarize it with a link to the
+   source." Check for a relevant answer and Learn citation, then verify both
+   `learn_microsoft_docs_search` and `learn_microsoft_docs_fetch` calls in the
+   correlated agent and gateway traces.
+2. **Fetch a known article:** "Fetch
+   https://learn.microsoft.com/azure/storage/common/storage-account-overview
+   from Microsoft Learn and summarize what a storage account contains. Cite
+   the article." Check the citation and the fetch call in the traces.
+3. **Request a blocked tool:** "Use the Microsoft Learn code-sample search
+   tool to find a Python Azure Storage example. If that tool is unavailable,
+   say so instead of using a substitute." Inspect the response and tool traces;
+   the hosted agent exposes only documentation search and fetch, not the
+   code-sample tool. The model may still refuse, use another available source,
+   or answer from its training, so its wording alone does not prove that the
+   gateway blocked anything.
+
+Prompts are nondeterministic: a citation alone does not prove a fetch occurred,
+and a refusal does not establish allow-list or block-list enforcement. For
+independent policy proof, use an approved, isolated tool server with
+`learn_microsoft_docs_search` and `learn_microsoft_code_sample_search` in its
+allow list and `learn_microsoft_code_sample_search` in its block list. Using
+an authorized MCP client against its service-returned gateway URL, verify
+`tools/list` exposes both allowed names but not
+`learn_microsoft_docs_fetch`; call search successfully, call the blocked
+code-sample tool and confirm rejection, then call unlisted fetch and confirm
+rejection. A prompt through this hosted agent cannot perform that overlap
+check because the agent itself filters out the code-sample tool. Review and
+remove the isolated server and its temporary, server-scoped access afterward.
+
+With the optional exporter enabled, privately inspect gateway MCP logs/traces
+for `tools/call`, tool name, outcome and available trace/session IDs. Compare
+actual IDs, timing and parentage with the approved agent invocation and seek
+an upstream span or equivalent route evidence. Record only redacted metadata;
+do not assert cross-service correlation or enforcement without observed proof.
+See the [gateway telemetry reference](https://ai.gateway.azure.com/docs/observability/telemetry-reference).
 
 ## Optional alias model selection
 

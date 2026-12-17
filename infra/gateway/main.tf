@@ -17,6 +17,22 @@ locals {
   workspace_id = "${module.gateway.id}/workspaces/default"
 }
 
+module "tool_server" {
+  for_each     = var.tool_servers
+  source       = "../modules/ai-gateway-tool-server-mcp"
+  name         = each.key
+  workspace_id = local.workspace_id
+  display_name = each.value.display_name
+  endpoints    = each.value.endpoints
+  allow_list   = each.value.allow_list
+  block_list   = each.value.block_list
+}
+
+moved {
+  from = module.learn_tool_server
+  to   = module.tool_server["learn"]
+}
+
 module "provider" {
   source         = "../modules/ai-gateway-model-provider"
   name           = var.provider_name

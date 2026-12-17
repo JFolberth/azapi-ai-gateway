@@ -8,6 +8,8 @@ dependencies = [
     "agent-framework-openai==1.18.1",
     "azure-ai-agentserver-responses==2.4.0",
     "azure-identity==1.27.0",
+    "httpx2==2.16.0",
+    "mcp==2.3.0",
     "openai==3.48.0",
 ]
 

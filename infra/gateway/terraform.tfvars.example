@@ -13,6 +13,21 @@ gateway_name        = "<REPLACE_GLOBALLY_UNIQUE_GATEWAY_NAME>"
 model_name          = "gpt-5-mini" # Gateway resource name, not backend.model_name.
 alias_name          = "agent-model"
 
+# Zero or more MCP servers; every endpoint and tool policy is Terraform-owned.
+# This Learn configuration is required by the hosted-agent example.
+tool_servers = {
+  learn = {
+    display_name = "Microsoft Learn"
+    endpoints = [{
+      id        = "learn"
+      namespace = "learn"
+      url       = "https://learn.microsoft.com/api/mcp"
+    }]
+    allow_list = ["learn_microsoft_docs_search", "learn_microsoft_docs_fetch"]
+    block_list = ["learn_microsoft_code_sample_search"]
+  }
+}
+
 # Default: alias points to this root's single registered model. No policies.
 auto_model_selection = null
 alias_backend_models = []

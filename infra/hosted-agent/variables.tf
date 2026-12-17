@@ -28,6 +28,28 @@ variable "gateway_base_url" {
   type = string
 }
 
+variable "gateway_tool_server" {
+  description = "Explicit tool-server ARM ID and service-returned MCP invocation URL."
+  type = object({
+    id       = string
+    endpoint = string
+  })
+  sensitive = true
+  nullable  = false
+  validation {
+    condition     = can(regex("(?i)^/subscriptions/[0-9a-f-]{36}/resourceGroups/[^/]+/providers/Microsoft\\.ApiManagement/aigateways/[^/]+/workspaces/default/toolServers/[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.gateway_tool_server.id))
+    error_message = "Supply the full gateway tool-server ARM ID."
+  }
+  validation {
+    condition = try(
+      lower(regex("^https://([^/:?#]+)", var.gateway_tool_server.endpoint)[0]) == lower(regex("^https://([^/:?#]+)", var.gateway_base_url)[0]) &&
+      endswith(var.gateway_tool_server.endpoint, "/default/toolservers/${split("/", var.gateway_tool_server.id)[12]}/mcp"),
+      false
+    )
+    error_message = "The MCP URL must share the model gateway hostname and match the tool-server ID."
+  }
+}
+
 variable "image_digest" {
   type = string
 }

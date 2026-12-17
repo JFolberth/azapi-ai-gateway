@@ -71,6 +71,17 @@ variable "gateway_model_alias" {
     error_message = "Use the existing nonempty gateway alias name, not a URL."
   }
 }
+
+variable "gateway_mcp_url" {
+  type        = string
+  description = "Complete service-returned HTTPS gateway MCP URL, on the same origin as the model endpoint."
+  sensitive   = true
+  nullable    = false
+  validation {
+    condition     = can(regex("^https://[a-zA-Z0-9.-]+(:443)?/default/toolservers/[a-z0-9][a-z0-9-]{1,61}[a-z0-9]/mcp$", var.gateway_mcp_url))
+    error_message = "Supply the full HTTPS gateway MCP endpoint without query, fragment, credentials or a nonstandard port."
+  }
+}
 variable "idle_timeout_seconds" {
   type        = number
   description = "Session idle timeout in seconds (120-14400); default 900. Longer active sessions increase compute cost."

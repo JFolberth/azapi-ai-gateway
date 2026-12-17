@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1530" viewBox="0 0 2000 1530" role="img" aria-labelledby="title description">
-  <title id="title">Azure AI Gateway: model-only Foundry hosted agent</title>
-  <desc id="description">Source architecture with four resource groups and five independent Terraform roots. An immutable ACR image is pulled using the Foundry project identity. A separate hosted runtime identity invokes a required gateway alias, registered model and Foundry provider, which authenticates to the Foundry deployment. Optional native OTLP export uses service-returned DCR and signal endpoints, storing logs and traces in Log Analytics and metrics in an Azure Monitor workspace. Separate optional Foundry project and runtime telemetry targets Foundry Application Insights. No separate hosted-agent resource group is declared.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1790" viewBox="0 0 2000 1790" role="img" aria-labelledby="title description">
+  <title id="title">Azure AI Gateway: Foundry hosted agent and Microsoft Learn MCP</title>
+  <desc id="description">Source architecture with four resource groups and five independent Terraform roots. An immutable ACR image is pulled using the Foundry project identity. A separate hosted runtime identity invokes a gateway alias and, separately, a tool server federating the public Microsoft Learn MCP endpoint. Optional native OTLP export uses service-returned DCR and signal endpoints. Separate optional Foundry telemetry targets Foundry Application Insights. No separate hosted-agent resource group is declared.</desc>
   <defs>
     <style>
       text { font-family: "Segoe UI", Arial, sans-serif; fill: #182b44; }
@@ -25,10 +25,10 @@
     <marker id="purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#8051b0"/></marker>
     <marker id="gray" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#6d8199"/></marker>
   </defs>
-  <rect width="2000" height="1530" fill="#fff"/>
+  <rect width="2000" height="1790" fill="#fff"/>
   <rect width="2000" height="12" fill="#0876c9"/>
   <text x="50" y="69" class="title">Azure AI Gateway</text>
-  <text x="50" y="107" class="subtitle">Model-only Foundry hosted agent | Source architecture, not proof of deployment or telemetry</text>
+  <text x="50" y="107" class="subtitle">Foundry hosted agent: model + Learn MCP | Source architecture, not proof of deployment or telemetry</text>
   <rect x="1550" y="38" width="400" height="49" rx="24" fill="#eaf3fc"/>
   <text x="1750" y="70" text-anchor="middle" class="body">5 roots / 4 declared resource groups</text>
 
@@ -125,7 +125,7 @@
   <image href="icons/agent.svg" x="93" y="645" width="60" height="60"/>
   <text x="174" y="653" class="heading">Hosted agent runtime</text>
   <text x="174" y="684" class="body">Python MAF / Responses host</text>
-  <text x="174" y="716" class="small">Container image by digest / no tools</text>
+  <text x="174" y="716" class="small">Container image by digest / Learn MCP</text>
   <rect x="75" y="801" width="390" height="103" rx="12" class="card"/>
   <image href="icons/identity.svg" x="93" y="824" width="50" height="50"/>
   <text x="161" y="839" class="heading">Runtime managed identity</text>
@@ -164,7 +164,7 @@
   <text x="68" y="1223" class="small">ACR diagnostics also target Log Analytics.</text>
 
   <line x1="50" y1="1300" x2="1950" y2="1300" stroke="#d7e1ed"/>
-  <path d="M55 1335H115" class="request"/><text x="135" y="1342" class="body">Model request + MI/RBAC</text>
+  <path d="M55 1335H115" class="request"/><text x="135" y="1342" class="body">Requests + MI/RBAC</text>
   <path d="M480 1335H540" class="image-flow"/><text x="560" y="1342" class="body">Image lifecycle</text>
   <path d="M830 1335H890" class="telemetry"/><text x="910" y="1342" class="body">Optional telemetry</text>
   <path d="M1230 1335H1290" class="config"/><text x="1310" y="1342" class="body">Configuration / identity</text>
@@ -172,4 +172,24 @@
   <text x="55" y="1416" class="body">Optional telemetry paths default off. No saved gateway Portal App Insights dashboard association is established by this exporter.</text>
   <text x="55" y="1448" class="body">Payload/message capture off; model store=false is not a guarantee of no host storage. No CI deployment or Custom backend depicted.</text>
   <text x="55" y="1494" class="small">Official Microsoft Azure Architecture Icons (V25) / learn.microsoft.com/azure/architecture/icons/ | Source and caveats: docs/architecture/README.md</text>
+
+  <rect x="50" y="1540" width="1900" height="210" rx="16" class="group"/>
+  <text x="75" y="1577" class="group-title">Microsoft Learn MCP path (logical detail)</text>
+  <rect x="75" y="1600" width="365" height="115" rx="12" class="card"/>
+  <text x="95" y="1635" class="heading">Hosted runtime identity</text>
+  <text x="95" y="1666" class="small">AI Gateway Tools User on server</text>
+  <text x="95" y="1695" class="small">Token + service-returned MCP URL</text>
+  <rect x="515" y="1600" width="440" height="115" rx="12" class="card"/>
+  <text x="535" y="1635" class="heading">Gateway tool server: learn</text>
+  <text x="535" y="1666" class="small">Allow search + fetch; block code samples</text>
+  <text x="535" y="1695" class="small">Namespace learn / failClosed</text>
+  <rect x="1030" y="1600" width="420" height="115" rx="12" class="card"/>
+  <text x="1050" y="1635" class="heading">Microsoft Learn MCP</text>
+  <text x="1050" y="1666" class="small">Public Streamable HTTP endpoint</text>
+  <text x="1050" y="1695" class="small">Receives search queries and fetch requests</text>
+  <path d="M440 1657H515" class="request"/>
+  <path d="M955 1657H1030" class="request"/>
+  <text x="1500" y="1636" class="small">Separate from model route.</text>
+  <text x="1500" y="1666" class="small">Configuration, not live proof.</text>
+  <text x="1500" y="1696" class="small">No upstream credential.</text>
 </svg>

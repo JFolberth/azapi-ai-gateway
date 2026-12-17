@@ -89,6 +89,36 @@ variable "location" {
   type = string
 }
 
+variable "tool_servers" {
+  description = "MCP tool servers keyed by resource name. Endpoint URLs and tool policies are Terraform-owned; do not put credentials in URLs."
+  type = map(object({
+    display_name = string
+    endpoints = list(object({
+      id        = string
+      namespace = string
+      url       = string
+    }))
+    allow_list = list(string)
+    block_list = list(string)
+  }))
+  default  = {}
+  nullable = false
+  validation {
+    condition = alltrue([
+      for name, server in var.tool_servers :
+      can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", name)) &&
+      length(trimspace(server.display_name)) > 0 &&
+      length(server.endpoints) > 0 &&
+      alltrue([for endpoint in server.endpoints :
+        length(trimspace(endpoint.id)) > 0 &&
+        length(trimspace(endpoint.namespace)) > 0 &&
+        can(regex("^https://[^/@:?#]+(?::443)?(?:/[^?#]*)?$", endpoint.url))
+      ])
+    ])
+    error_message = "Use valid 3-63 character server names, nonempty display names and endpoints with IDs, namespaces and credential-free HTTPS URLs."
+  }
+}
+
 variable "model_name" {
   type        = string
   description = "Gateway backend-model resource/display name; backend.model_name separately identifies the provider-side model."

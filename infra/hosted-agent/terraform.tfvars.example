@@ -25,6 +25,12 @@ gateway_alias = {
   name = "<PASTE_GATEWAY_ALIAS_NAME>"
 }
 gateway_base_url = "<PASTE_SERVICE_RETURNED_GATEWAY_MODEL_BASE_URL>"
+# Copy the tool-server ID and complete MCP URL from the gateway root/service.
+# The endpoint must share the model gateway's origin, not point to Learn directly.
+gateway_tool_server = {
+  id       = "<PASTE_GATEWAY_TOOL_SERVER_ARM_ID>"
+  endpoint = "<PASTE_SERVICE_RETURNED_MCP_INVOCATION_URL>"
+}
 
 # Paste the full ARM ID of an existing reviewed account RAI policy. Verify the
 # chosen policy (for example Microsoft.DefaultV2) actually exists first.

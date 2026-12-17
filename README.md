@@ -1,18 +1,15 @@
 # AzAPI AI Gateway example
 
-This example connects a model-only Microsoft Foundry hosted agent to a Foundry
-model through Azure AI Gateway. Terraform uses AzAPI and separates logging,
-registry, Foundry, gateway and hosted-agent state. No tools or MCP servers are
-configured. See the [walkthrough](docs/walkthrough.md) for request flow,
+This example connects a Microsoft Foundry hosted agent to a Foundry model and
+Microsoft Learn MCP through Azure AI Gateway. Terraform uses AzAPI and separates
+logging, registry, Foundry, gateway and hosted-agent state. See the
+[walkthrough](docs/walkthrough.md) for request flow,
 telemetry queries, limitations and source links.
 
 See the [architecture diagram](docs/architecture/README.md) for the request,
 identity, image and optional telemetry paths, illustrated with official Azure
 icons. It distinguishes the five Terraform roots from the four declared
 resource groups; it is not proof of deployment or telemetry emission.
-
-The hosting framework's pinned transitive dependencies include MCP libraries;
-this example does not configure or use MCP.
 
 **Status:** This is an infrastructure example, not a deployed service. A
 successful local Terraform validation does not prove Azure accepts a deployment,
@@ -57,7 +54,7 @@ required inputs and relevant optional settings:
 | Registry | [registry example](infra/registry/terraform.tfvars.example) | Logging `workspace_id` |
 | Foundry | [Foundry example](infra/foundry/terraform.tfvars.example) | Logging `workspace_id`; registry `registry_id` / `login_server`; gateway principal on the second pass |
 | Gateway | [gateway example](infra/gateway/terraform.tfvars.example) | Foundry `gateway_backend`; logging `workspace_id` / `monitor_workspace_id` for optional gateway-owned Application Insights |
-| Hosted agent | [hosted-agent example](infra/hosted-agent/terraform.tfvars.example) | Registry login hostname; gateway alias outputs; optional Foundry `application_insights_id` |
+| Hosted agent | [hosted-agent example](infra/hosted-agent/terraform.tfvars.example) | Registry login hostname; gateway alias and Learn tool-server ID and MCP URL; optional Foundry `application_insights_id` |
 
 Copy each template to a private file such as `dev.tfvars`. Replace every
 `<...>` placeholder, choose your own resource names (globally unique where
@@ -191,6 +188,11 @@ URLs from resource names.
    property from the request. Read the alias's service-returned
    `properties.gatewayEndpoints` to obtain the complete model base URL;
    the hostname output is sensitive and is not the full model route.
+   The gateway root accepts zero or more MCP tool servers; configure the Learn
+   example explicitly and privately obtain its ID and service-returned MCP
+   invocation URL before configuring the agent. Additional configured servers
+   are not automatically used by the hosted agent. See the
+   [MCP configuration and migration notes](docs/walkthrough.md#microsoft-learn-mcp).
 
    Remove `policy_limits` from older private variable files. Removing these
    declarations does not clear policies on an existing Azure alias by itself;
@@ -214,11 +216,14 @@ URLs from resource names.
    digest. **`infra/hosted-agent`** takes the actual Foundry
    `project_endpoint`, `agent_name`, `acr_login_server`, `image_repository`,
    `image_digest`, reviewed `gateway_base_url`, `rai_policy_id`, and
-   `gateway_alias = { id, name }`. The service-returned base URL ends in
+   `gateway_alias = { id, name }` and `gateway_tool_server = { id, endpoint }`.
+   The separate MCP endpoint must be the full service-returned URL on the
+   same gateway origin. The service-returned model base URL ends in
    `/models/openai/v1`; a trailing slash is optional. Optionally pass the Foundry
    `application_insights_id` to grant the runtime identity telemetry ingestion.
    The Terraform resource creates an agent version and authorizes its runtime
-   identity on the alias; verify the returned candidate version and image, then
+   identity on the alias and the Learn tool server; verify the returned
+   candidate version and image, then
    use the current [hosted-agent management guidance](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-agent)
    to inspect and select a serving version. `candidate_version` is not proof
    of readiness or successful promotion. For updates, set `existing_agent`
