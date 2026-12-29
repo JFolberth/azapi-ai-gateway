@@ -13,9 +13,10 @@ gateway model and **Foundry** provider, not automatic multi-model routing.
 Custom provider registration is an optional module capability only; no Custom
 backend or Custom runtime authentication is depicted.
 
-The gateway root also owns a federated Learn tool server, and the hosted
-runtime calls its separate gateway endpoint with its own tool-server-scoped
-role; see the [MCP walkthrough](../walkthrough.md#microsoft-learn-mcp).
+The gateway root also owns one federated tool server for Learn, Azure Updates
+and MSRC, and the hosted runtime calls its separate gateway endpoint with its
+own tool-server-scoped role. The diagram shows the Learn path only; see the
+[MCP walkthrough](../walkthrough.md#microsoft-learn-mcp).
 
 ## Boundaries and identity
 
@@ -37,9 +38,11 @@ Project, runtime and gateway identities are distinct:
 - The runtime identity receives `AI Gateway User` on the **alias** and requests
   tokens for `https://ai.gateway.azure.com/.default`. The agent posts to the
   service-returned `/models/openai/v1/responses` route with the alias as model.
-- The same runtime identity receives `AI Gateway Tools User` on the Learn
+- The same runtime identity receives `AI Gateway Tools User` on the federated
   tool server and calls its separate service-returned MCP URL. Learn's public
-  upstream endpoint receives the documentation searches and fetches.
+  upstream endpoint receives documentation searches and fetches; Microsoft
+  Release Communications receives Azure Updates queries; Microsoft Security
+  Updates receives security-update lookup requests.
 - The gateway identity receives `Foundry User` and
   `Cognitive Services OpenAI User` on the Foundry account in a second Foundry
   pass. Its provider uses the Cognitive Services managed-identity audience.

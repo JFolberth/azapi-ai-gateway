@@ -23,14 +23,10 @@ module "tool_server" {
   name         = each.key
   workspace_id = local.workspace_id
   display_name = each.value.display_name
+  description  = each.value.description
   endpoints    = each.value.endpoints
   allow_list   = each.value.allow_list
   block_list   = each.value.block_list
-}
-
-moved {
-  from = module.learn_tool_server
-  to   = module.tool_server["learn"]
 }
 
 module "provider" {

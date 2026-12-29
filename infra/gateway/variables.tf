@@ -90,13 +90,16 @@ variable "location" {
 }
 
 variable "tool_servers" {
-  description = "MCP tool servers keyed by resource name. Endpoint URLs and tool policies are Terraform-owned; do not put credentials in URLs."
+  description = "MCP tool servers keyed by resource name. MCP URLs, OpenAPI files and tool policies are Terraform-owned; do not put credentials in them."
   type = map(object({
     display_name = string
+    description  = optional(string)
     endpoints = list(object({
-      id        = string
-      namespace = string
-      url       = string
+      id                = string
+      namespace         = string
+      kind              = optional(string, "mcp")
+      url               = optional(string)
+      openapi_spec_path = optional(string)
     }))
     allow_list = list(string)
     block_list = list(string)
@@ -112,10 +115,15 @@ variable "tool_servers" {
       alltrue([for endpoint in server.endpoints :
         length(trimspace(endpoint.id)) > 0 &&
         length(trimspace(endpoint.namespace)) > 0 &&
-        can(regex("^https://[^/@:?#]+(?::443)?(?:/[^?#]*)?$", endpoint.url))
+        (endpoint.kind == "mcp" ? try(
+          can(regex("^https://[^/@:?#]+(?::443)?(?:/[^?#]*)?$", endpoint.url)) &&
+          endpoint.openapi_spec_path == null, false
+          ) : endpoint.kind == "openApi" ? try(
+          endpoint.url == null && length(trimspace(endpoint.openapi_spec_path)) > 0, false
+        ) : false)
       ])
     ])
-    error_message = "Use valid 3-63 character server names, nonempty display names and endpoints with IDs, namespaces and credential-free HTTPS URLs."
+    error_message = "Use valid server names, nonempty display names, endpoint IDs and namespaces; each endpoint must have either an MCP HTTPS url or an openApi openapi_spec_path relative to the Terraform root."
   }
 }
 

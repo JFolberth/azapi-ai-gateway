@@ -1,0 +1,138 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "MSRC CVRF API",
+    "version": "v3"
+  },
+  "servers": [
+    {
+      "url": "https://api.msrc.microsoft.com/cvrf/v3.0"
+    }
+  ],
+  "paths": {
+    "/updates": {
+      "get": {
+        "tags": [
+          "Updates"
+        ],
+        "summary": "Get all security update summaries",
+        "description": "Get Microsoft security update summaries. Each summary links to update details.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "@odata.context": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Update"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "get_security_update_summaries"
+      }
+    },
+    "/updates/{key}": {
+      "get": {
+        "tags": [
+          "Updates"
+        ],
+        "summary": "Get security update summaries by key",
+        "description": "Get Microsoft security update summaries by update ID, CVE ID, or year. Each summary links to update details.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "update ID (yyyy-mmm), vulnerability ID (CVE number), or year (yyyy)",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "@odata.context": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Update"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "get_security_updates_by_key"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Update": {
+        "required": [
+          "alias",
+          "currentReleaseDate",
+          "cvrfUrl",
+          "documentTitle",
+          "id",
+          "initialReleaseDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "alias": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "documentTitle": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "nullable": true
+          },
+          "initialReleaseDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currentReleaseDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cvrfUrl": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

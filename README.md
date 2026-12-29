@@ -1,7 +1,8 @@
 # AzAPI AI Gateway example
 
 This example connects a Microsoft Foundry hosted agent to a Foundry model and
-Microsoft Learn MCP through Azure AI Gateway. Terraform uses AzAPI and separates
+one federated MCP endpoint for Microsoft Learn, Azure Updates and Microsoft
+Security Updates through Azure AI Gateway. Terraform uses AzAPI and separates
 logging, registry, Foundry, gateway and hosted-agent state. See the
 [walkthrough](docs/walkthrough.md) for request flow,
 telemetry queries, limitations and source links.
@@ -188,9 +189,9 @@ URLs from resource names.
    property from the request. Read the alias's service-returned
    `properties.gatewayEndpoints` to obtain the complete model base URL;
    the hostname output is sensitive and is not the full model route.
-   The gateway root accepts zero or more MCP tool servers; configure the Learn
-   example explicitly and privately obtain its ID and service-returned MCP
-   invocation URL before configuring the agent. Additional configured servers
+   The gateway example configures one MCP tool server with Learn, Azure
+   Updates and MSRC backends; privately obtain its ID and service-returned MCP
+   invocation URL before configuring the agent. Additional tool servers
    are not automatically used by the hosted agent. See the
    [MCP configuration and migration notes](docs/walkthrough.md#microsoft-learn-mcp).
 
@@ -222,7 +223,7 @@ URLs from resource names.
    `/models/openai/v1`; a trailing slash is optional. Optionally pass the Foundry
    `application_insights_id` to grant the runtime identity telemetry ingestion.
    The Terraform resource creates an agent version and authorizes its runtime
-   identity on the alias and the Learn tool server; verify the returned
+   identity on the alias and the federated tool server; verify the returned
    candidate version and image, then
    use the current [hosted-agent management guidance](https://learn.microsoft.com/azure/foundry/agents/how-to/manage-hosted-agent)
    to inspect and select a serving version. `candidate_version` is not proof

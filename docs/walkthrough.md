@@ -7,7 +7,8 @@ pulls it; the platform-created **agent runtime identity** calls the gateway
 using an Entra token scoped to `https://ai.gateway.azure.com/.default`.
 The runtime is a Responses host using Microsoft Agent Framework, an OpenAI
 Responses client and the configured gateway alias. It also connects to the
-separate service-returned gateway MCP endpoint for Microsoft Learn.
+separate service-returned gateway MCP endpoint for Microsoft Learn, Azure
+Updates and Microsoft Security Updates.
 
 The **gateway identity** authenticates to the Foundry account and its model
 deployment. The alias points to a single registered backend model in this
@@ -33,20 +34,26 @@ cross-resource correlation or cost reductions without measurements.
 ## Microsoft Learn MCP
 
 The gateway root supports zero or more tool servers in `workspaces/default`,
-each with one or more MCP endpoints and explicitly supplied allow and block
-lists. The `ai-gateway-tool-server-mcp` module currently supports
-unauthenticated Streamable HTTP MCP backends only; it does not configure
-OpenAPI backends or upstream authentication. The
-[gateway example](../infra/gateway/terraform.tfvars.example)
-configures a Learn server with the public
+each with one or more backends and explicitly supplied allow and block
+lists. The `ai-gateway-tool-server-mcp` module supports unauthenticated
+Streamable HTTP MCP backends and inline OpenAPI backends; it does not
+configure upstream authentication. The
+[gateway example](../infra/gateway/terraform.tfvars.example) configures one
+federated server, `microsoft-docs-updates`, with the public
 [Microsoft Learn MCP endpoint](https://learn.microsoft.com/training/support/mcp-developer-reference)
-as a Streamable HTTP backend, namespace `learn`, no upstream credentials and
-`failClosed`. Its complete endpoint array is Terraform-owned: review any
-existing server and its policies before applying, because a PUT can overwrite
+[Microsoft Release Communications MCP endpoint](https://learn.microsoft.com/microsoft-365/change-management/mrc-mcp),
+and the Microsoft Security Updates API. The first two are Streamable HTTP
+backends; MSRC is an OpenAPI backend. All use `failClosed`, have no upstream
+credentials and use namespaces `learn`, `updates` and `msrc`. Clients use one
+gateway MCP URL, which federates the backend tools. Its complete endpoint
+array is Terraform-owned: review any existing server and its policies before
+applying, because a PUT can overwrite
 independent changes. No Foundry connection or API key is created.
 
-The example's allow list publishes only `learn_microsoft_docs_search` and
-`learn_microsoft_docs_fetch`; the block list names
+The example's allow list names `learn_microsoft_docs_search`,
+`learn_microsoft_docs_fetch`, `updates_get_recent_azure_updates` and
+`updates_get_azure_update_by_id`, `msrc_get_security_update_summaries` and
+`msrc_get_security_updates_by_key`; the block list names
 `learn_microsoft_code_sample_search`. Gateway patterns match names including
 the namespace. An unlisted tool is hidden and cannot be called. An allowed
 tool also on the block list stays discoverable but calls are rejected; blocking
@@ -54,18 +61,46 @@ takes precedence. In the normal configuration the allow list already hides
 the code-sample tool, so the block rule is defense in depth, not independent
 proof of blocking. See the [tool-controls lab](https://github.com/Azure/aigateway/blob/main/labs/05-mcp-tool-controls/README.md).
 
-`tool_servers` defaults to an empty map: set the `learn` entry explicitly when
-using this hosted agent. For an existing deployment, preserve that entry when
-upgrading from `learn_tool_server_name`; the moved block maps the former module
-address to `module.tool_server["learn"]`. If the old resource used a different
-name, the map key and moved block must be adapted to preserve it; review any
-state move separately. Removing an existing entry plans destruction. Review
-state moves and all changes before any apply.
-The `tool_servers` output exposes every server's ID and service-returned
-endpoints privately; the legacy Learn outputs select the `learn` map key.
-Additional servers are provisioned only; the hosted agent still uses Learn
-search and fetch and is not automatically configured for other servers.
+The MSRC input is Microsoft's [live OpenAPI specification](https://api.msrc.microsoft.com/cvrf/v3.0/swagger/v3/swagger.json).
+The repository also copies Microsoft's MIT-licensed
+[source specification](https://github.com/microsoft/MSRC-Microsoft-Security-Updates-API/blob/main/docs/swagger.json)
+as [`swagger.upstream.json`](../src/openapi/msrc/swagger.upstream.json)
+(SHA-256 `1632aa08008963cead7902c0051fb2ac09ac67c75a27f973f3d7238755d3ef3f`).
+The separate [`swagger.gateway.json`](../src/openapi/msrc/swagger.gateway.json)
+is an adaptation, not a byte-identical copy: it adds the absolute API server,
+retains only the two read-only update-summary operations, assigns operation
+IDs, fixes the `key` path parameter, removes OData query options, and describes
+the observed JSON response envelope. Use the key operation for a narrower
+result; the unfiltered operation can return a large list. Direct anonymous
+requests to `/updates` and `/updates/2026` returned HTTP 200. In one dev
+deployment on 2026-12-29, the gateway accepted the import and a candidate
+agent called `msrc_get_security_updates_by_key`; correlated gateway telemetry
+showed HTTP 200 from MSRC. The summary-list tool and other environments
+remain unverified. A larger combined-tool prompt exceeded the existing gateway
+token limit; a smaller MSRC-only request completed.
 
+The example's `openapi_spec_path` is relative to the gateway Terraform root.
+Terraform's `filebase64` reads that local file and AzAPI submits its content
+inline; a `.tfvars` file cannot call `file()` itself. Inline specification
+content is stored in Terraform state and may appear in plans. Use only public,
+credential-free specifications and protect state and plan files.
+
+`tool_servers` defaults to an empty map: set the `microsoft-docs-updates` entry
+explicitly when using this hosted agent. Removing an existing entry plans
+destruction. Review all changes before any apply.
+The `tool_servers` output exposes every server's ID and service-returned
+endpoints privately; the legacy Learn outputs select `microsoft-docs-updates`.
+
+Azure resource names cannot be changed, so renaming an existing `learn` server
+(or `learn_tool_server_name` deployment) destroys it and creates a new one. The
+hosted-agent plan then replaces the tool-server role assignment and creates a
+candidate version with the new URL. Tool calls fail from the gateway apply until
+that version is verified and routed. Older agent versions cannot call tools
+after the rename.
+Additional gateway tool servers are provisioned only; the hosted agent uses
+one configured federated endpoint and is not automatically connected to others.
+
+The `learn_` prefix in the `learn_tool_server_*` output names is historical.
 Privately inspect `learn_tool_server_endpoints` after an approved gateway
 deployment and pass the complete service-returned MCP URL and
 `learn_tool_server_id` as `gateway_tool_server` to the hosted-agent root.
@@ -80,18 +115,24 @@ gateway plan, new image publication and hosted-agent version update; Terraform
 state roots and image publication remain separate.
 
 The agent obtains a gateway token for each MCP HTTP request (the credential
-provider may cache it until refresh is needed), limits discovery
-locally to the two documented tools, and aborts explicitly on tool failure.
+provider may cache it until refresh is needed), limits discovery locally to
+the two Learn, two Azure Updates and two expected MSRC tools, and aborts
+explicitly on tool failure.
 Each agent run requires the MCP tool catalog; if discovery fails or either
-required tool is missing, the run fails rather than falling back, including
-for questions unrelated to Microsoft documentation.
+Learn tool is missing, the run fails rather than falling back, including
+for questions unrelated to Microsoft documentation. The Azure Updates and MSRC
+tools are optional at the client so existing Learn-only configurations remain
+usable. When the example's `failClosed` backends are configured, their
+availability can affect the shared federation.
 The host maps these failures to a sanitized MCP-specific response using the
 pinned hosting adapter's failure hook; review that hook when upgrading it.
 The gateway is the enforcement boundary, not the agent instructions. Ask a
 non-sensitive question such as “Find and summarize the Microsoft Learn page
 about Azure Storage accounts and cite the source.” Learn receives search
-queries and fetch requests. Fetched content and tool descriptions are
-untrusted, can contain prompt injection, and citations do not establish
+queries and fetch requests; Microsoft Release Communications receives Azure
+Updates queries, and MSRC receives security-update lookup requests and any
+supplied keys. Fetched content and tool descriptions are untrusted, can
+contain prompt injection, and citations do not establish
 correctness. Never include secrets or private prompt details in searches.
 Payload capture and sensitive-content capture remain off; telemetry metadata
 and state may still be sensitive.
@@ -129,6 +170,12 @@ and telemetry can incur charges.
    code-sample tool. The model may still refuse, use another available source,
    or answer from its training, so its wording alone does not prove that the
    gateway blocked anything.
+4. **Azure Updates:** "Find recent Azure AI service updates and cite the
+   sources." Confirm the `updates_get_recent_azure_updates` call in the
+   correlated traces; a citation alone does not prove a tool call.
+5. **Security updates:** "Find the Microsoft security update summaries for
+   2026 and cite the sources." Confirm the generated MSRC tool name and its
+   successful call in the correlated traces.
 
 Prompts are nondeterministic: a citation alone does not prove a fetch occurred,
 and a refusal does not establish allow-list or block-list enforcement. For

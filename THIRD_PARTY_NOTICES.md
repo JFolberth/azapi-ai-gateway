@@ -7,6 +7,9 @@ MIT-licensed Microsoft samples:
   — Copyright (c) 2023 Azure Samples.
 - [Azure-Samples/ai-gateway-foundry-terraform](https://github.com/Azure-Samples/ai-gateway-foundry-terraform)
   — Copyright (c) Microsoft Corporation.
+- [Microsoft/MSRC-Microsoft-Security-Updates-API](https://github.com/microsoft/MSRC-Microsoft-Security-Updates-API)
+  — Copyright (c) Microsoft Corporation. The original OpenAPI document and
+  its gateway-specific adaptation are in `src/openapi/msrc/`.
 
 MIT License
 
